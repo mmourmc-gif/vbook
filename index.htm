@@ -3002,9 +3002,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
           <span>YT</span>
         </a>
-        <div class="seg-group" id="doc-para-ctrl" title="段落分塊／組合（自動記憶最近一次分法至雲端）">
+        <div class="seg-group" id="doc-para-ctrl" title="段落分塊／組合／機械化重整（自動記憶至雲端）">
           <button type="button" class="seg-btn" id="doc-para-split-btn" title="分塊：將段落切得更細短（一直按可分至逐句）">分塊</button>
           <button type="button" class="seg-btn" id="doc-para-merge-btn" title="組合：將相鄰段落合併（各章最多合到 1 段為止）">組合</button>
+          <button type="button" class="seg-btn" id="doc-para-renew-btn" title="機械化去除重複句段、校順時間軸與重整段落，並直接存至雲端">renew</button>
         </div>
         <span class="mono" style="font-size:11.5px; color:var(--text-muted);" id="doc-stats"></span>
       </div>
@@ -4045,15 +4046,29 @@
       function rebuildIndices() {
         allSentences = [];
         sentenceMap.clear();
+        const docList = [];
         for (const ch of (DATA.chapters || [])) {
           for (const p of (ch.paragraphs || [])) {
             for (const s of (p.sentences || [])) {
-              allSentences.push(s);
+              docList.push(s);
               sentenceMap.set(s.id, s);
             }
           }
         }
-        allSentences.sort((a, b) => a.start - b.start);
+        let prevStart = 0;
+        for (let i = 0; i < docList.length; i++) {
+          const s = docList[i];
+          const rawSt = Number(s.start) || 0;
+          const nextSt = (i + 1 < docList.length) ? (Number(docList[i + 1].start) || 0) : rawSt;
+          if (rawSt < prevStart - 8 && nextSt >= prevStart - 2) {
+            s._syncStart = prevStart;
+          } else {
+            s._syncStart = rawSt;
+            prevStart = rawSt;
+          }
+          allSentences.push(s);
+        }
+        allSentences.sort((a, b) => a._syncStart - b._syncStart);
         sortedImages = [...(DATA.images || [])].sort((a, b) => a.time - b.time);
       }
 
@@ -4426,6 +4441,220 @@
         window.dispatchEvent(new CustomEvent('reader:data-mutated', { detail: { preserveViewedAt: true } }));
       }
 
+      async function renewDocumentMechanical() {
+        const chapters = DATA.chapters || [];
+        if (!chapters.length) return;
+
+        const normTxt = (str) => String(str || '').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+        const biSim = (a, b) => {
+          if (!a || !b) return 0;
+          if (a === b) return 1;
+          if (a.length < 2 || b.length < 2) return 0;
+          const m = new Map();
+          for (let i = 0; i < a.length - 1; i++) {
+            const g = a.slice(i, i + 2);
+            m.set(g, (m.get(g) || 0) + 1);
+          }
+          let hits = 0;
+          for (let i = 0; i < b.length - 1; i++) {
+            const g = b.slice(i, i + 2);
+            const c = m.get(g) || 0;
+            if (c > 0) { hits++; m.set(g, c - 1); }
+          }
+          return (2 * hits) / ((a.length - 1) + (b.length - 1));
+        };
+
+        const allRaw = [];
+        const chapterSeeds = [];
+        for (const ch of chapters) {
+          let firstSt = null;
+          for (const p of (ch.paragraphs || [])) {
+            for (const s of (p.sentences || [])) {
+              allRaw.push(s);
+              if (firstSt === null) firstSt = Number(s.start) || 0;
+            }
+          }
+          if (firstSt !== null) {
+            chapterSeeds.push({
+              id: ch.id,
+              titleEn: ch.titleEn || '',
+              titleZh: ch.titleZh || ch.titleEn || '章節',
+              start: Number(ch.start) >= 0 ? Number(ch.start) : firstSt
+            });
+          }
+        }
+        if (!allRaw.length) return;
+
+        allRaw.sort((a, b) => (Number(a.start) || 0) - (Number(b.start) || 0));
+
+        const referencedIds = new Set([
+          ...(DATA.terms || []).map(t => t.sentenceId),
+          ...(DATA.insights || []).map(i => i.sentenceId),
+          ...(DATA.meta?.bookmarkSentId ? [DATA.meta.bookmarkSentId] : [])
+        ]);
+
+        const kept = [];
+        const idRemap = new Map();
+        const globalEnMap = new Map();
+        const globalZhMap = new Map();
+        let removedCount = 0;
+
+        for (const s of allRaw) {
+          const st = Math.max(0, Number(s.start) || 0);
+          s.start = st;
+          const nEn = normTxt(s.en);
+          const nZh = normTxt(s.zh);
+          let dupTarget = null;
+
+          if (nEn.length >= 22 && globalEnMap.has(nEn)) {
+            dupTarget = globalEnMap.get(nEn);
+          } else if (nZh.length >= 10 && globalZhMap.has(nZh)) {
+            dupTarget = globalZhMap.get(nZh);
+          }
+
+          if (!dupTarget) {
+            for (let k = kept.length - 1; k >= 0; k--) {
+              const prev = kept[k];
+              const tDiff = Math.abs(st - (Number(prev.start) || 0));
+              if (tDiff > 90) break;
+              const pEn = normTxt(prev.en);
+              const pZh = normTxt(prev.zh);
+              const sameEn = nEn.length >= 6 && nEn === pEn;
+              const sameZh = nZh.length >= 3 && nZh === pZh;
+              const fuzzyEn = tDiff <= 25 && nEn.length >= 14 && pEn.length >= 14 && biSim(nEn, pEn) >= 0.72;
+              const fuzzyZh = tDiff <= 25 && nZh.length >= 6 && pZh.length >= 6 && biSim(nZh, pZh) >= 0.70;
+              if ((tDiff <= 15 && (sameEn || sameZh)) || (sameEn && sameZh) || fuzzyEn || fuzzyZh) {
+                dupTarget = prev;
+                break;
+              }
+            }
+          }
+
+          if (dupTarget) {
+            removedCount++;
+            if (!referencedIds.has(dupTarget.id) && referencedIds.has(s.id)) {
+              idRemap.set(dupTarget.id, s.id);
+              dupTarget.id = s.id;
+              referencedIds.add(s.id);
+            } else {
+              idRemap.set(s.id, dupTarget.id);
+            }
+            if ((s.zh || '').length > (dupTarget.zh || '').length) dupTarget.zh = s.zh;
+            if ((s.en || '').length > (dupTarget.en || '').length) dupTarget.en = s.en;
+            continue;
+          }
+
+          if (nEn.length >= 22) globalEnMap.set(nEn, s);
+          if (nZh.length >= 10) globalZhMap.set(nZh, s);
+          kept.push(s);
+        }
+
+        for (let i = 0; i < kept.length; i++) {
+          const cur = kept[i];
+          const nxt = i + 1 < kept.length ? kept[i + 1] : null;
+          if (nxt && nxt.start > cur.start) {
+            cur.end = Math.min(Number(cur.end) || nxt.start, nxt.start);
+          }
+          if ((Number(cur.end) || 0) <= cur.start) cur.end = cur.start + 4;
+        }
+
+        if (idRemap.size) {
+          for (const t of (DATA.terms || [])) {
+            if (idRemap.has(t.sentenceId)) t.sentenceId = idRemap.get(t.sentenceId);
+          }
+          for (const ins of (DATA.insights || [])) {
+            if (idRemap.has(ins.sentenceId)) ins.sentenceId = idRemap.get(ins.sentenceId);
+          }
+          if (DATA.meta?.bookmarkSentId && idRemap.has(DATA.meta.bookmarkSentId)) {
+            DATA.meta.bookmarkSentId = idRemap.get(DATA.meta.bookmarkSentId);
+          }
+          if (Array.isArray(DATA.favorites)) {
+            DATA.favorites = DATA.favorites.map(f => {
+              if (typeof f === 'string') return idRemap.get(f) || f;
+              if (f && Array.isArray(f.spans)) {
+                f.spans = f.spans.map(sp => ({ ...sp, sentId: idRemap.get(sp.sentId) || sp.sentId }));
+              }
+              return f;
+            });
+          }
+        }
+
+        chapterSeeds.sort((a, b) => a.start - b.start);
+        const dedupedChaps = [];
+        for (const c of chapterSeeds) {
+          const last = dedupedChaps[dedupedChaps.length - 1];
+          if (last && Math.abs(c.start - last.start) <= 12) continue;
+          dedupedChaps.push({ ...c, sents: [] });
+        }
+        if (!dedupedChaps.length) {
+          dedupedChaps.push({ id: 'ch_1', titleEn: 'Lecture', titleZh: '第 01 節', start: kept[0].start, sents: [] });
+        }
+
+        for (const s of kept) {
+          let targetCh = dedupedChaps[0];
+          for (const ch of dedupedChaps) {
+            if (ch.start <= s.start + 1.5) targetCh = ch;
+            else break;
+          }
+          targetCh.sents.push(s);
+        }
+
+        let chIdx = 1;
+        let pNum = 1;
+        const nextChapters = [];
+        for (const ch of dedupedChaps) {
+          if (!ch.sents.length) continue;
+          const paras = [];
+          let cur = [];
+          let enLen = 0;
+          let zhLen = 0;
+          for (let i = 0; i < ch.sents.length; i++) {
+            const s = ch.sents[i];
+            const prev = cur[cur.length - 1];
+            const gap = prev ? (s.start - (Number(prev.end) || prev.start)) : 0;
+            cur.push(s);
+            enLen += (s.en || '').length;
+            zhLen += (s.zh || '').length;
+            const rem = ch.sents.length - 1 - i;
+            if ((cur.length >= 3 || enLen >= 220 || zhLen >= 110 || (cur.length >= 2 && gap >= 2.8)) && rem > 0) {
+              if (!(rem === 1 && cur.length < 3 && (ch.sents[i + 1].zh || '').length < 55)) {
+                paras.push({ id: `p_${pNum++}`, sentences: cur });
+                cur = []; enLen = 0; zhLen = 0;
+              }
+            }
+          }
+          if (cur.length) paras.push({ id: `p_${pNum++}`, sentences: cur });
+          nextChapters.push({
+            id: `ch_${chIdx++}`,
+            titleEn: ch.titleEn,
+            titleZh: ch.titleZh,
+            start: ch.sents[0].start,
+            paragraphs: paras
+          });
+        }
+
+        DATA.chapters = nextChapters;
+        renderReader();
+        window.dispatchEvent(new CustomEvent('reader:data-mutated', { detail: { preserveViewedAt: true } }));
+
+        const btn = $('doc-para-renew-btn');
+        if (CloudLib.getConfig().url && DATA?.meta?._cloudVideoId) {
+          clearTimeout(CloudLib.favSyncTimer);
+          if (btn) btn.textContent = '存雲端...';
+          try {
+            const curIt = CloudLib.items.find(x => x.video_id === DATA.meta._cloudVideoId);
+            await CloudLib.saveCurrentToCloud(true, {
+              preserveViewedAt: curIt?.last_viewed_at || DATA.meta.createdAt || Date.now()
+            });
+            flashParaBtn('doc-para-renew-btn', removedCount > 0 ? `已清${removedCount}重 ✓` : '已整理存雲 ✓', 'renew');
+          } catch (_) {
+            flashParaBtn('doc-para-renew-btn', '本機已整 ✓', 'renew');
+          }
+        } else {
+          flashParaBtn('doc-para-renew-btn', removedCount > 0 ? `已清${removedCount}重 ✓` : '已整理 ✓', 'renew');
+        }
+      }
+
       function getFavStorageKey() {
         const firstId = allSentences[0]?.id || 'none';
         const title = (DATA.meta?.title || 'doc').slice(0, 40);
@@ -4706,9 +4935,9 @@
         const hasVisibleImg = imgCard && !imgCard.classList.contains('hidden');
 
         let reservedRight = 0;
-        if (hasVisibleVideo || hasVisibleImg) {
+        if (hasVisibleVideo || sortedImages.length > 0 || hasVisibleImg) {
           const vidW = hasVisibleVideo ? vidCard.getBoundingClientRect().width : 0;
-          const imgW = hasVisibleImg ? imgCard.getBoundingClientRect().width : 0;
+          const imgW = hasVisibleImg ? imgCard.getBoundingClientRect().width : (sortedImages.length > 0 ? 390 : 0);
           const maxCardW = Math.max(vidW, imgW);
           if (maxCardW > 0) {
             const dockRight = parseFloat(getComputedStyle(dock).right) || 22;
@@ -5328,7 +5557,7 @@
 
           let matched = null;
           for (const s of allSentences) {
-            if (s.start <= t + 0.08) matched = s;
+            if ((s._syncStart ?? s.start) <= t + 0.08) matched = s;
             else break;
           }
           if (matched && matched.id !== activePlayingSentenceId) {
@@ -5348,7 +5577,7 @@
       }
 
       function scrollActiveSentenceIntoView(sentId) {
-        if (!autoFollowPlayback || !sentId) return;
+        if (!autoFollowPlayback || !sentId || videoState === 'theater') return;
         const now = Date.now();
         if (now - lastManualScrollAt < 4500) return;
         if (now - lastAutoScrollAt < 750) return;
@@ -5738,6 +5967,7 @@
 
         $('doc-para-split-btn')?.addEventListener('click', splitParagraphsStep);
         $('doc-para-merge-btn')?.addEventListener('click', mergeParagraphsStep);
+        $('doc-para-renew-btn')?.addEventListener('click', renewDocumentMechanical);
         $('qs-top-btn')?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
         $('qs-bottom-btn')?.addEventListener('click', () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }));
 
@@ -7238,6 +7468,27 @@ ${chunkText}`;
         return String(str || '').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
       }
 
+      function bigramSim(a, b) {
+        if (!a || !b) return 0;
+        if (a === b) return 1;
+        if (a.length < 2 || b.length < 2) return 0;
+        const setA = new Map();
+        for (let i = 0; i < a.length - 1; i++) {
+          const bg = a.slice(i, i + 2);
+          setA.set(bg, (setA.get(bg) || 0) + 1);
+        }
+        let hits = 0;
+        for (let i = 0; i < b.length - 1; i++) {
+          const bg = b.slice(i, i + 2);
+          const c = setA.get(bg) || 0;
+          if (c > 0) {
+            hits++;
+            setA.set(bg, c - 1);
+          }
+        }
+        return (2 * hits) / ((a.length - 1) + (b.length - 1));
+      }
+
       function dedupeProjectSentences(d) {
         const allRaw = [];
         for (const ch of (d.chapters || [])) {
@@ -7263,15 +7514,17 @@ ${chunkText}`;
           let dupTarget = null;
           for (let k = kept.length - 1; k >= 0; k--) {
             const prev = kept[k];
-            if (Math.abs((Number(s.start) || 0) - (Number(prev.start) || 0)) > 12) {
-              if (kept.length - k > 6) break;
+            const timeDiff = Math.abs((Number(s.start) || 0) - (Number(prev.start) || 0));
+            if (timeDiff > 20) {
+              if (kept.length - k > 8) break;
             }
             const pEn = normSentText(prev.en);
             const pZh = normSentText(prev.zh);
             const sameEn = nEn.length >= 8 && nEn === pEn;
             const sameZh = nZh.length >= 4 && nZh === pZh;
-            const closeInTime = Math.abs((Number(s.start) || 0) - (Number(prev.start) || 0)) <= 10;
-            if ((closeInTime && (sameEn || sameZh)) || (sameEn && sameZh)) {
+            const fuzzyEn = timeDiff <= 18 && nEn.length >= 16 && pEn.length >= 16 && bigramSim(nEn, pEn) >= 0.74;
+            const fuzzyZh = timeDiff <= 14 && nZh.length >= 8 && pZh.length >= 8 && bigramSim(nZh, pZh) >= 0.72;
+            if ((timeDiff <= 12 && (sameEn || sameZh)) || (sameEn && sameZh) || fuzzyEn || fuzzyZh) {
               dupTarget = prev;
               break;
             }
