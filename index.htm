@@ -1792,6 +1792,10 @@
       position: relative;
       width: 100%;
     }
+    .video-player-inner {
+      position: relative;
+      width: 100%;
+    }
     .float-video-card.audiobook-mode .video-stage-box {
       position: absolute;
       width: 2px;
@@ -1810,13 +1814,13 @@
     /* Theater / Fullscreen Video Mode */
     .float-video-card.theater-mode {
       position: fixed;
-      top: 18px;
-      left: 20px;
-      right: 20px;
-      bottom: 20px;
+      top: 14px;
+      left: 18px;
+      right: 18px;
+      bottom: 14px;
       width: auto;
-      max-width: 1140px;
-      max-height: calc(100vh - 38px);
+      max-width: 1180px;
+      max-height: calc(100vh - 28px);
       margin: auto;
       z-index: 65;
       display: flex;
@@ -1827,9 +1831,34 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
+      background: #0b0c0f;
+    }
+    .float-video-card.theater-mode .theater-hud-stack {
+      display: flex;
+      flex-shrink: 0;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      background: #12141a;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .float-video-card.theater-mode .theater-hud-stack:not(:has(> :not(.hidden))) {
+      display: none;
+    }
+    .float-video-card.theater-mode .video-player-inner {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #000;
     }
     .float-video-card.theater-mode .video-frame-wrap {
       flex: 1;
+      min-height: 0;
+      width: 100%;
       height: 100%;
       aspect-ratio: auto;
     }
@@ -1856,18 +1885,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-    .float-video-card.theater-mode .theater-hud-stack {
-      display: flex;
-      position: absolute;
-      top: 10px;
-      left: 14px;
-      right: 14px;
-      z-index: 22;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
     }
     .theater-slide-hud {
       pointer-events: auto;
@@ -1946,7 +1963,7 @@
     }
     .float-video-card.theater-mode .sub-zh {
       order: -1;
-      font-size: clamp(19px, 3.6vw, 27px);
+      font-size: clamp(21px, 3.6vw, 27px);
       line-height: 1.42;
       font-weight: 700;
       margin-bottom: 5px;
@@ -1954,8 +1971,8 @@
       cursor: text;
     }
     .float-video-card.theater-mode .sub-en {
-      font-size: clamp(15px, 2.8vw, 22.5px);
-      line-height: 1.4;
+      font-size: clamp(14px, 2.4vw, 18px);
+      line-height: 1.42;
       user-select: text;
       cursor: text;
     }
@@ -2035,18 +2052,19 @@
     .para-bookmark-row {
       display: flex;
       justify-content: flex-end;
-      margin-bottom: 2px;
+      margin-bottom: 4px;
     }
     .para-bookmark-btn {
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-muted);
+      border: 1px solid var(--ink-hairline);
+      background: var(--bg-callout);
+      color: var(--text);
       border-radius: 2px;
-      padding: 1px 7px;
+      padding: 2px 9px;
       font-family: var(--font-mix);
-      font-size: 10.5px;
+      font-size: 11px;
+      font-weight: 600;
       cursor: pointer;
-      opacity: 0.36;
+      opacity: 0.88;
       touch-action: manipulation;
       transition: opacity 0.15s, border-color 0.15s, color 0.15s, background 0.15s;
     }
@@ -2058,11 +2076,12 @@
     .para-bookmark-btn:hover {
       border-color: var(--accent);
       color: var(--accent);
+      background: var(--accent-soft);
     }
     .para-bookmark-btn.is-bookmarked {
       border-color: var(--accent-red);
-      color: var(--accent-red);
-      background: color-mix(in srgb, var(--accent-red) 9%, var(--bg));
+      color: #ffffff;
+      background: var(--accent-red);
       font-weight: 700;
     }
     .paragraph-block.is-bookmark-flash {
@@ -2830,18 +2849,17 @@
         </div>
       </div>
 
-      <div class="video-frame-wrap" id="yt-player-mount"></div>
-
-      <div class="theater-video-pins" id="theater-video-pins"></div>
-      <div class="theater-hud-stack">
-        <div class="theater-slide-hud hidden" id="theater-slide-hud"></div>
-        <div class="theater-note-hud hidden" id="theater-note-hud">
-          <div class="theater-note-text" id="theater-note-text"></div>
-        </div>
-      </div>
-
       <div class="video-stage-box" id="video-stage-box">
-        <div class="video-frame-wrap" id="yt-player-mount"></div>
+        <div class="theater-hud-stack" id="theater-hud-stack">
+          <div class="theater-slide-hud hidden" id="theater-slide-hud"></div>
+          <div class="theater-note-hud hidden" id="theater-note-hud">
+            <div class="theater-note-text" id="theater-note-text"></div>
+          </div>
+        </div>
+        <div class="video-player-inner" id="video-player-inner">
+          <div class="video-frame-wrap" id="yt-player-mount"></div>
+          <div class="theater-video-pins" id="theater-video-pins"></div>
+        </div>
       </div>
 
       <div class="live-subtitles-box" id="live-subtitles-box">
@@ -3924,6 +3942,8 @@
       let theaterSlideTimer = null;
       let lastTheaterSlideId = null;
       let theaterSlideDismissedId = null;
+      let seekGuardUntil = 0;
+      let seekGuardTargetTime = 0;
 
       const $ = (id) => document.getElementById(id);
 
@@ -4964,14 +4984,13 @@
             lastTheaterSlideId = slideId;
             theaterSlideDismissedId = null;
             const pins = activeSlide.pins || [];
-            if (activeSlide.summary || pins.length) {
+            if (pins.length) {
               pinsLayer.innerHTML = pins.map((p, idx) =>
                 `<div class="theater-pin-dot" style="left:${p.x}%; top:${p.y}%;">${String(idx + 1).padStart(2, '0')}</div>`
               ).join('');
-              const colsHtml = [
-                activeSlide.summary ? `<div class="theater-slide-col"><strong>投影片重點</strong>${escapeHtml(activeSlide.summary)}</div>` : '',
-                ...pins.map((p, idx) => `<div class="theater-slide-col"><strong>${String(idx + 1).padStart(2, '0')}. ${escapeHtml(p.label)}</strong>${escapeHtml(p.text)}</div>`)
-              ].filter(Boolean).join('');
+              const colsHtml = pins.map((p, idx) =>
+                `<div class="theater-slide-col"><strong>${String(idx + 1).padStart(2, '0')}. ${escapeHtml(p.label)}</strong>${escapeHtml(p.text)}</div>`
+              ).join('');
               slideHud.innerHTML = `
                 <div class="theater-slide-hud-head">
                   <div>
@@ -5231,17 +5250,37 @@
         }
       }
 
+      function jumpToSentenceInPlayer(targetSent) {
+        if (!targetSent) return;
+        seekGuardUntil = Date.now() + 1800;
+        seekGuardTargetTime = targetSent.start;
+        if (activePlayingSentenceId && activePlayingSentenceId !== targetSent.id) {
+          document.querySelectorAll(`[data-sent-id="${activePlayingSentenceId}"].is-playing`).forEach(el => el.classList.remove('is-playing'));
+        }
+        activePlayingSentenceId = targetSent.id;
+        document.querySelectorAll(`.sentence-block[data-sent-id="${targetSent.id}"], .sent-span[data-sent-id="${targetSent.id}"]`).forEach(el => el.classList.add('is-playing'));
+        updateLiveSubtitles(targetSent);
+        if (videoState === 'theater') updateTheaterOverlays(false);
+        playAtTime(targetSent.start);
+      }
+
       function startSyncLoop() {
         stopSyncLoop();
         syncInterval = setInterval(() => {
           const t = getPlayerTime();
+          if (Date.now() < seekGuardUntil && Math.abs(t - seekGuardTargetTime) > 1.5) {
+            return;
+          }
+          if (Date.now() < seekGuardUntil && Math.abs(t - seekGuardTargetTime) <= 1.5) {
+            seekGuardUntil = 0;
+          }
           const formatted = formatTime(t);
           $('video-time-readout').textContent = formatted;
           $('audiobook-time').textContent = formatted;
 
           let matched = null;
           for (const s of allSentences) {
-            if (s.start <= t + 0.25) matched = s;
+            if (s.start <= t + 0.08) matched = s;
             else break;
           }
           if (matched && matched.id !== activePlayingSentenceId) {
@@ -5658,13 +5697,13 @@
           if (!allSentences.length) return;
           const idx = allSentences.findIndex(s => s.id === activePlayingSentenceId);
           const prevIdx = idx > 0 ? idx - 1 : 0;
-          playAtTime(allSentences[prevIdx].start);
+          jumpToSentenceInPlayer(allSentences[prevIdx]);
         });
         $('theater-next-sent-btn')?.addEventListener('click', () => {
           if (!allSentences.length) return;
           const idx = allSentences.findIndex(s => s.id === activePlayingSentenceId);
           const nextIdx = idx >= 0 && idx + 1 < allSentences.length ? idx + 1 : Math.max(0, idx);
-          playAtTime(allSentences[nextIdx].start);
+          jumpToSentenceInPlayer(allSentences[nextIdx]);
         });
         $('theater-copy-btn')?.addEventListener('click', async () => {
           const cur = sentenceMap.get(activePlayingSentenceId);
