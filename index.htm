@@ -359,6 +359,19 @@
       font-family: var(--font-mix);
       font-size: 13px;
     }
+    .lib-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .lib-top-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
     .lib-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
@@ -398,6 +411,22 @@
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+    .tofu-duration {
+      position: absolute;
+      right: 7px;
+      bottom: 7px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: rgba(15, 15, 18, 0.84);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      z-index: 3;
     }
     .tofu-star-btn {
       position: absolute;
@@ -517,6 +546,50 @@
     }
     .tofu-edit-btn:hover { color: var(--accent); }
     .tofu-del-btn:hover { color: var(--accent-red); }
+    .tofu-yt-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 22px;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: 2px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .tofu-yt-link:hover {
+      color: #ff0000;
+      background: var(--bg-hover);
+    }
+    .tofu-yt-link svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      pointer-events: none;
+    }
+    .yt-jump-btn {
+      gap: 5px;
+      text-decoration: none;
+    }
+    .yt-jump-btn svg {
+      width: 15px;
+      height: 15px;
+      fill: #ff0000;
+      flex-shrink: 0;
+    }
+    .doc-duration-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 30px;
+      padding: 0 9px;
+      border: 1px solid var(--ink-hairline);
+      background: var(--bg-callout);
+      color: var(--text);
+      border-radius: 3px;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
     .doc-tag-chip {
       display: inline-flex;
       align-items: center;
@@ -1898,6 +1971,7 @@
       .library-home { padding: calc(var(--topbar-h) + 14px) 12px 72px; }
       .lib-header { flex-direction: column; align-items: stretch; gap: 10px; }
       .lib-filter-select { max-width: none; flex: 1; min-width: 140px; }
+      .lib-top-row { grid-template-columns: 1fr; gap: 14px; margin-bottom: 18px; }
       .lib-grid { grid-template-columns: 1fr; gap: 14px; }
       .toc-float-btn { left: auto; right: 10px; top: calc(var(--topbar-h) + 8px); }
       .toc-drawer { left: 10px; right: 10px; width: auto; top: calc(var(--topbar-h) + 42px); max-height: 58dvh; }
@@ -2493,6 +2567,11 @@
       </select>
       <button type="button" class="ctrl-btn hidden" id="lib-clear-filter-btn" style="height:32px;">清除篩選</button>
     </div>
+    <div id="lib-recent-section">
+      <div class="lib-section-label mono">RECENT · 新增與最近閱覽</div>
+      <div class="lib-top-row" id="lib-top-row"></div>
+      <div class="lib-section-label mono">ALL VBOOKS · 依生成順序（新 → 舊）</div>
+    </div>
     <div class="lib-grid" id="lib-grid"></div>
   </section>
 
@@ -2514,11 +2593,17 @@
       <div class="doc-title-zh hidden" id="doc-title-zh"></div>
       <p class="doc-subtitle" id="doc-subtitle">點右上「生成」貼上 YouTube 網址即可建立雙語 Vbook。</p>
       <div class="doc-quickbar">
+        <span class="mono doc-duration-badge hidden" id="doc-duration-badge" title="影片片長">00:00</span>
         <button type="button" class="ctrl-btn primary" id="hero-play-btn">從頭同步觀看講座</button>
         <label class="ctrl-btn" style="cursor:pointer;" title="直接選取電腦中的 MP4 / WebM 影片，免上傳且支援精準逐句亮燈">
           載入本機影片檔
           <input type="file" id="local-video-file" accept="video/*" style="display:none;" />
         </label>
+        <a class="ctrl-btn yt-jump-btn hidden" id="doc-yt-link" href="#" target="_blank" rel="noopener noreferrer" title="前往 YouTube 原影片">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+          <span>YT</span>
+        </a>
+        <button type="button" class="ctrl-btn" id="doc-resplit-para-btn" title="將較長的段落重新分段落（使每段更精簡好讀，不影響其他功能）">重新分段落</button>
         <span class="mono" style="font-size:11.5px; color:var(--text-muted);" id="doc-stats"></span>
       </div>
     </header>
@@ -3574,6 +3659,24 @@
           chTagEl.classList.toggle('hidden', !chDisplay);
         }
         $('doc-subtitle').textContent = meta.subtitle || '';
+        const durSec = getDataDurationSec(DATA);
+        const durBadge = $('doc-duration-badge');
+        if (durBadge) {
+          durBadge.textContent = durSec > 0 ? formatTime(durSec) : '';
+          durBadge.classList.toggle('hidden', durSec <= 0);
+        }
+        const ytLinkEl = $('doc-yt-link');
+        if (ytLinkEl) {
+          const ytId = extractYouTubeId(meta.videoUrl || '');
+          const jumpUrl = ytId ? `https://www.youtube.com/watch?v=${ytId}` : (/^https?:\/\//i.test(meta.videoUrl || '') ? meta.videoUrl : '');
+          if (jumpUrl) {
+            ytLinkEl.href = jumpUrl;
+            ytLinkEl.classList.remove('hidden');
+          } else {
+            ytLinkEl.removeAttribute('href');
+            ytLinkEl.classList.add('hidden');
+          }
+        }
         $('doc-stats').textContent = `${(DATA.chapters || []).length} CH / ${allSentences.length} LINES / ${sortedImages.length} SLIDES / ${(DATA.terms || []).length} TERMS`;
 
         const termsBySent = new Map();
@@ -3756,6 +3859,81 @@
       }
 
       const HEART_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.25S1.5 9.95 1.5 5.2A3.45 3.45 0 0 1 8 3.25a3.45 3.45 0 0 1 6.5 1.95C14.5 9.95 8 14.25 8 14.25Z"/></svg>';
+      const YT_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>';
+
+      function getDataDurationSec(d) {
+        const metaDur = Number(d?.meta?.durationSec || 0);
+        if (metaDur > 0 && isFinite(metaDur)) return Math.round(metaDur);
+        let maxT = 0;
+        for (const ch of (d?.chapters || [])) {
+          for (const p of (ch.paragraphs || [])) {
+            for (const s of (p.sentences || [])) {
+              const t = Math.max(Number(s.end) || 0, Number(s.start) || 0);
+              if (t > maxT) maxT = t;
+            }
+          }
+        }
+        return Math.round(maxT);
+      }
+
+      function resplitParagraphsShorter() {
+        const chapters = DATA.chapters || [];
+        if (!chapters.length) return;
+        let oldPCount = 0;
+        let totalSents = 0;
+        for (const ch of chapters) {
+          for (const p of (ch.paragraphs || [])) {
+            oldPCount++;
+            totalSents += (p.sentences || []).length;
+          }
+        }
+        if (!totalSents) return;
+        const avgSents = totalSents / Math.max(1, oldPCount);
+        const maxSents = avgSents <= 3.1 ? 2 : 3;
+        const maxEnChars = maxSents === 2 ? 155 : 220;
+        const maxZhChars = maxSents === 2 ? 78 : 110;
+
+        let pNum = 1;
+        let newPCount = 0;
+        for (const ch of chapters) {
+          const flat = [];
+          for (const p of (ch.paragraphs || [])) {
+            for (const s of (p.sentences || [])) flat.push(s);
+          }
+          const nextParas = [];
+          let cur = [];
+          let enLen = 0;
+          let zhLen = 0;
+          for (let i = 0; i < flat.length; i++) {
+            const s = flat[i];
+            const prev = cur[cur.length - 1];
+            const gap = prev ? ((Number(s.start) || 0) - (Number(prev.end) || Number(prev.start) || 0)) : 0;
+            cur.push(s);
+            enLen += (s.en || '').length;
+            zhLen += (s.zh || '').length;
+
+            const remaining = flat.length - 1 - i;
+            const reachedLimit = cur.length >= maxSents || enLen >= maxEnChars || zhLen >= maxZhChars || (cur.length >= 2 && gap >= 2.8);
+            const avoidOrphan = remaining === 1 && cur.length < maxSents && (flat[i + 1].zh || '').length < 55;
+            if (reachedLimit && remaining > 0 && !avoidOrphan) {
+              nextParas.push({ id: `p_${pNum++}`, sentences: cur });
+              cur = [];
+              enLen = 0;
+              zhLen = 0;
+            }
+          }
+          if (cur.length) nextParas.push({ id: `p_${pNum++}`, sentences: cur });
+          ch.paragraphs = nextParas;
+          newPCount += nextParas.length;
+        }
+        renderReader();
+        window.dispatchEvent(new CustomEvent('reader:data-mutated'));
+        const btn = $('doc-resplit-para-btn');
+        if (btn) {
+          btn.textContent = `已重分 (${oldPCount}→${newPCount}段)`;
+          setTimeout(() => { btn.textContent = '重新分段落'; }, 2600);
+        }
+      }
 
       function getFavStorageKey() {
         const firstId = allSentences[0]?.id || 'none';
@@ -4790,6 +4968,8 @@
           playAtTime(firstStart);
         });
 
+        $('doc-resplit-para-btn')?.addEventListener('click', resplitParagraphsShorter);
+
         $('float-img-close-btn').addEventListener('click', (e) => {
           e.stopPropagation();
           if (activeImageId) {
@@ -5020,6 +5200,25 @@
           ? `${chZh} (${chOrig})`
           : (chZh || chOrig || chText);
 
+        const rawStats = String(item?.stats_text || '').trim();
+        let durationText = '';
+        let statsClean = rawStats;
+        const statsSplit = rawStats.indexOf('｜');
+        if (statsSplit !== -1) {
+          const left = rawStats.slice(0, statsSplit).trim();
+          const right = rawStats.slice(statsSplit + 1).trim();
+          if (/^\d+:\d{2}(?::\d{2})?$/.test(left)) {
+            durationText = left;
+            statsClean = right;
+          }
+        }
+        const metaCache = getVbookMetaCache(item?.video_id);
+        if (!durationText && metaCache?.durationSec > 0) {
+          durationText = formatTime(metaCache.durationSec);
+        }
+        const ytId = extractYouTubeId(item?.video_url || '');
+        const ytJumpUrl = ytId ? `https://www.youtube.com/watch?v=${ytId}` : (/^https?:\/\//i.test(item?.video_url || '') ? item.video_url : '');
+
         return {
           titleEn,
           titleZh,
@@ -5030,8 +5229,31 @@
           channelLabel,
           channelZh: chZh,
           channelOrig: chOrig,
+          durationText,
+          statsClean,
+          ytJumpUrl,
+          lastViewedAt: Math.max(Number(item?.last_viewed_at || 0), Number(metaCache?.lastViewedAt || 0)),
+          createdAt: Number(item?.created_at || item?.createdAt || metaCache?.createdAt || item?.last_viewed_at || 0),
           needsScan: !channelLabel || (!spZh && Boolean(spText)) || (!chZh && Boolean(chOrig))
         };
+      }
+
+      function loadVbookMetaCacheMap() {
+        try {
+          return JSON.parse(localStorage.getItem('vbook_meta_cache_v1') || '{}') || {};
+        } catch (_) { return {}; }
+      }
+      function getVbookMetaCache(videoId) {
+        if (!videoId) return null;
+        return loadVbookMetaCacheMap()[videoId] || null;
+      }
+      function setVbookMetaCache(videoId, patch) {
+        if (!videoId) return;
+        try {
+          const map = loadVbookMetaCacheMap();
+          map[videoId] = { ...(map[videoId] || {}), ...patch };
+          localStorage.setItem('vbook_meta_cache_v1', JSON.stringify(map));
+        } catch (_) {}
       }
 
       /* ---------- Cloud Library (Google Sheet Index + Drive JSON) ---------- */
@@ -5124,7 +5346,16 @@
           const videoId = this.resolveVideoId(projData);
           const ytId = extractYouTubeId(projData.meta.videoUrl || '');
           const thumbUrl = ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '';
-          const sentTotal = (projData.chapters || []).reduce((acc, ch) => acc + (ch.paragraphs || []).reduce((a, p) => a + (p.sentences || []).length, 0), 0);
+          const sentTotal = (projData.chapters || []).reduce((acc, ch) => acc + (ch.paragraphs || []).reduce((a, p) => a + (p.sentences || []).length, 0), 0), 0);
+          if (!projData.meta.createdAt) projData.meta.createdAt = Date.now();
+          const durSec = getDataDurationSec(projData);
+          if (durSec > 0) projData.meta.durationSec = durSec;
+          const nowTs = Date.now();
+          setVbookMetaCache(videoId, {
+            createdAt: projData.meta.createdAt,
+            durationSec: durSec,
+            lastViewedAt: nowTs
+          });
           const cleanCopy = JSON.parse(JSON.stringify(projData));
           delete cleanCopy.slideCandidates;
           return await this.callGas({
@@ -5140,8 +5371,10 @@
               channelZh: projData.meta.channelZh || '',
               videoUrl: projData.meta.videoUrl || '',
               thumbUrl,
-              lastViewedAt: Date.now(),
-              statsText: `${sentTotal} 句 · ${(projData.images || []).length} 圖`
+              createdAt: projData.meta.createdAt,
+              durationSec: durSec,
+              lastViewedAt: nowTs,
+              statsText: `${durSec > 0 ? formatTime(durSec) + '｜' : ''}${sentTotal} 句 · ${(projData.images || []).length} 圖`
             }
           });
         },
@@ -5161,11 +5394,11 @@
 
           const spCounts = new Map();
           const chCounts = new Map();
-          const enriched = this.items.map(it => {
+          const enriched = this.items.map((it, idx) => {
             const u = unpackLibraryMeta(it);
             if (u.speakerLabel) spCounts.set(u.speakerLabel, (spCounts.get(u.speakerLabel) || 0) + 1);
             if (u.channel) chCounts.set(u.channel, (chCounts.get(u.channel) || 0) + 1);
-            return { it, u };
+            return { it, u, idx };
           });
 
           if (this.speakerFilter && !spCounts.has(this.speakerFilter)) this.speakerFilter = '';
@@ -5188,24 +5421,8 @@
           const hasFilter = Boolean(this.searchQ.trim() || this.starOnly || this.speakerFilter || this.channelFilter);
           $('lib-clear-filter-btn')?.classList.toggle('hidden', !hasFilter);
 
-          const q = this.searchQ.trim().toLowerCase();
-          const filtered = enriched.filter(({ it, u }) => {
-            if (this.starOnly && !it.starred) return false;
-            if (this.speakerFilter && u.speakerLabel !== this.speakerFilter) return false;
-            if (this.channelFilter && u.channel !== this.channelFilter) return false;
-            if (q && !`${it.title} ${u.titleEn} ${u.titleZh} ${it.speaker} ${u.speakerLabel} ${u.channel}`.toLowerCase().includes(q)) return false;
-            return true;
-          });
-
-          const newCardHtml = document.getElementById('studio-script') ? `
-            <div class="tofu-card tofu-new-card" id="lib-card-create-new">
-              <div style="font-size:28px; font-weight:300;">＋</div>
-              <div style="font-weight:700; font-size:14px;">新增 Vbook</div>
-              <div style="font-size:12px;">貼上 YouTube 網址建立雙語讀本</div>
-            </div>
-          ` : '';
-          const cardsHtml = filtered.map(({ it, u }) => {
-            const dt = it.last_viewed_at ? new Date(it.last_viewed_at).toLocaleDateString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+          const renderCardHtml = ({ it, u }) => {
+            const dt = u.lastViewedAt ? new Date(u.lastViewedAt).toLocaleDateString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
             const hasDual = Boolean(u.titleEn && u.titleZh && u.titleEn.toLowerCase() !== u.titleZh.toLowerCase());
             const titleHtml = hasDual
               ? `<div class="tofu-title-en">${escapeHtml(u.titleEn)}</div><div class="tofu-title">${escapeHtml(u.titleZh)}</div>`
@@ -5216,18 +5433,23 @@
             const chTag = u.channel
               ? `<button type="button" class="tofu-tag-btn is-channel" data-lib-filter-channel="${escapeAttr(u.channel)}" title="篩選此頻道：${escapeAttr(u.channel)}">${escapeHtml(u.channel)}</button>`
               : '';
+            const ytBtnHtml = u.ytJumpUrl
+              ? `<a class="tofu-yt-link" href="${escapeAttr(u.ytJumpUrl)}" target="_blank" rel="noopener noreferrer" title="前往 YouTube 原影片">${YT_ICON_SVG}</a>`
+              : '';
             return `
               <article class="tofu-card" data-lib-open="${escapeAttr(it.video_id)}">
                 <div class="tofu-thumb">
                   ${it.thumb_url ? `<img src="${escapeAttr(it.thumb_url)}" alt="" loading="lazy" />` : '<span>NO THUMBNAIL</span>'}
                   <button type="button" class="tofu-star-btn ${it.starred ? 'is-starred' : ''}" data-lib-star="${escapeAttr(it.video_id)}" title="收藏星星">${it.starred ? '★' : '☆'}</button>
+                  ${u.durationText ? `<span class="tofu-duration">${escapeHtml(u.durationText)}</span>` : ''}
                 </div>
                 <div class="tofu-body">
                   ${titleHtml}
                   <div class="tofu-tags">${spTag}${chTag}</div>
                   <div class="tofu-foot">
-                    <span>${escapeHtml(it.stats_text || '')}${dt ? ' · ' + escapeHtml(dt) : ''}</span>
+                    <span>${escapeHtml(u.statsClean || '')}${dt ? ' · ' + escapeHtml(dt) : ''}</span>
                     <span class="tofu-foot-actions">
+                      ${ytBtnHtml}
                       <button type="button" class="tofu-edit-btn" data-lib-edit="${escapeAttr(it.video_id)}" title="編輯主題、講者稱呼與頻道">編輯</button>
                       <button type="button" class="tofu-del-btn" data-lib-del="${escapeAttr(it.video_id)}" title="刪除雲端影片">刪除</button>
                     </span>
@@ -5235,8 +5457,41 @@
                 </div>
               </article>
             `;
-          }).join('');
-          grid.innerHTML = newCardHtml + (cardsHtml || (!newCardHtml ? '<div style="color:var(--text-muted); font-size:13px;">找不到符合條件的影片。</div>' : ''));
+          };
+
+          const newCardHtml = document.getElementById('studio-script') ? `
+            <div class="tofu-card tofu-new-card" id="lib-card-create-new">
+              <div style="font-size:28px; font-weight:300;">＋</div>
+              <div style="font-weight:700; font-size:14px;">新增 Vbook</div>
+              <div style="font-size:12px;">貼上 YouTube 網址建立雙語讀本</div>
+            </div>
+          ` : '';
+
+          const q = this.searchQ.trim().toLowerCase();
+          const filtered = enriched.filter(({ it, u }) => {
+            if (this.starOnly && !it.starred) return false;
+            if (this.speakerFilter && u.speakerLabel !== this.speakerFilter) return false;
+            if (this.channelFilter && u.channel !== this.channelFilter) return false;
+            if (q && !`${it.title} ${u.titleEn} ${u.titleZh} ${it.speaker} ${u.speakerLabel} ${u.channel}`.toLowerCase().includes(q)) return false;
+            return true;
+          });
+
+          const byCreatedDesc = [...filtered].sort((a, b) => (b.u.createdAt - a.u.createdAt) || (a.idx - b.idx));
+          const recentSection = $('lib-recent-section');
+          const topRow = $('lib-top-row');
+
+          if (!hasFilter && recentSection && topRow) {
+            recentSection.classList.remove('hidden');
+            const recentTwo = [...enriched]
+              .sort((a, b) => (b.u.lastViewedAt - a.u.lastViewedAt) || (a.idx - b.idx))
+              .slice(0, 2);
+            topRow.innerHTML = newCardHtml + recentTwo.map(renderCardHtml).join('');
+            grid.innerHTML = byCreatedDesc.map(renderCardHtml).join('') || '<div style="color:var(--text-muted); font-size:13px;">尚無已儲存的 Vbook。</div>';
+          } else {
+            if (recentSection) recentSection.classList.add('hidden');
+            const cardsHtml = byCreatedDesc.map(renderCardHtml).join('');
+            grid.innerHTML = (hasFilter ? '' : newCardHtml) + (cardsHtml || '<div style="color:var(--text-muted); font-size:13px;">找不到符合條件的影片。</div>');
+          }
         },
         enterLibraryMode() {
           document.body.classList.add('in-library-mode');
@@ -5446,7 +5701,11 @@
           }
         });
 
-        $('lib-grid')?.addEventListener('click', async (e) => {
+        const onLibCardClick = async (e) => {
+          if (e.target.closest('.tofu-yt-link')) {
+            e.stopPropagation();
+            return;
+          }
           if (e.target.closest('#lib-card-create-new')) {
             if (typeof window.__OPEN_SIMPLE_GEN__ === 'function') window.__OPEN_SIMPLE_GEN__();
             else $('open-studio-btn')?.click();
@@ -5515,13 +5774,23 @@
             try {
               const res = await CloudLib.callGas({ action: 'load', videoId: vid });
               if (!res.data || !res.data.chapters) throw new Error('雲端資料格式無效');
+              const nowTs = Date.now();
               res.data.meta = { ...res.data.meta, _cloudVideoId: vid };
+              const durSec = getDataDurationSec(res.data);
+              setVbookMetaCache(vid, {
+                lastViewedAt: nowTs,
+                durationSec: durSec,
+                ...(res.data.meta.createdAt ? { createdAt: res.data.meta.createdAt } : {})
+              });
+              const listIt = CloudLib.items.find(x => x.video_id === vid);
+              if (listIt) listIt.last_viewed_at = nowTs;
               DATA = res.data;
               playerType = null;
               ytPlayer = null;
               mp4El = null;
               setVideoDockState('closed');
               renderReader();
+              CloudLib.renderGrid();
               CloudLib.exitLibraryMode();
               window.dispatchEvent(new CustomEvent('reader:cloud-loaded'));
             } catch (err) {
@@ -5529,7 +5798,9 @@
               alert('載入影片失敗：' + err.message);
             }
           }
-        });
+        };
+        $('lib-top-row')?.addEventListener('click', onLibCardClick);
+        $('lib-grid')?.addEventListener('click', onLibCardClick);
 
         window.addEventListener('reader:data-mutated', () => {
           if (!CloudLib.getConfig().url || !DATA?.meta?._cloudVideoId) return;
@@ -8003,6 +8274,11 @@ ${JSON.stringify(pass1)}`;
             if (!curChannelZh && firstMeta.channelZh) d.meta.channelZh = String(firstMeta.channelZh).trim();
             if (!d.meta.speaker || d.meta.speaker === '解析中...') d.meta.speaker = d.meta.channel || 'Vbook';
             d.meta.subtitle = '';
+            if (!d.meta.createdAt) d.meta.createdAt = Date.now();
+            if (!d.meta.durationSec) {
+              const maxEnd = (d.chapters || []).reduce((m, ch) => Math.max(m, ...(ch.paragraphs || []).flatMap(p => (p.sentences || []).map(s => Number(s.end) || Number(s.start) || 0))), 0);
+              if (maxEnd > 0) d.meta.durationSec = Math.round(maxEnd);
+            }
             delete d.meta.isDefaultGuide;
             delete d.meta._autoTitlePending;
           }
@@ -9013,6 +9289,8 @@ ${JSON.stringify(sentPayload)}`;
               channel: '',
               channelZh: '',
               videoUrl: newUrl,
+              createdAt: Date.now(),
+              durationSec: 0,
               isDefaultGuide: false,
               _autoTitlePending: true
             },
