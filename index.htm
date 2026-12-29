@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>互動影音精讀工坊 — 使用指南與示範讀本</title>
+  <title>Vbook</title>
 
   <!-- Google Fonts: JetBrains Mono + Noto Sans TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -327,7 +327,25 @@
       gap: 10px;
       flex-wrap: wrap;
       align-items: center;
+      margin-bottom: 10px;
+    }
+    .lib-filters-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
       margin-bottom: 18px;
+    }
+    .lib-filter-select {
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--ink-hairline);
+      background: var(--bg-elevated);
+      color: var(--text);
+      border-radius: 2px;
+      font-family: var(--font-mix);
+      font-size: 12px;
+      max-width: 240px;
     }
     .lib-search-box {
       flex: 1;
@@ -420,10 +438,42 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .tofu-speaker {
-      font-size: 12px;
+    .tofu-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .tofu-tag-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border-radius: 2px;
+      padding: 2px 7px;
+      font-family: var(--font-mix);
+      font-size: 11px;
+      line-height: 1.4;
+      cursor: pointer;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .tofu-tag-btn.is-speaker {
       color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+      background: var(--accent-soft);
       font-weight: 500;
+    }
+    .tofu-tag-btn.is-channel {
+      color: var(--insight-color);
+      border-color: color-mix(in srgb, var(--insight-color) 32%, transparent);
+      background: var(--insight-bg);
+    }
+    .tofu-tag-btn:hover {
+      border-color: var(--ink-hairline);
+      filter: brightness(0.96);
     }
     .tofu-foot {
       margin-top: auto;
@@ -432,20 +482,63 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       font-family: var(--font-mono);
       font-size: 10.5px;
       color: var(--text-muted);
     }
+    .tofu-foot-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .tofu-edit-btn,
     .tofu-del-btn {
       border: none;
       background: none;
       color: var(--text-muted);
-      font-family: var(--font-mono);
-      font-size: 10.5px;
+      font-family: var(--font-mix);
+      font-size: 11px;
       cursor: pointer;
-      padding: 2px 4px;
+      padding: 3px 5px;
+      touch-action: manipulation;
     }
+    .tofu-edit-btn:hover { color: var(--accent); }
     .tofu-del-btn:hover { color: var(--accent-red); }
+    .doc-tag-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+    .doc-tag-chip.is-channel {
+      background: var(--insight-bg);
+      color: var(--insight-color);
+      border: 1px solid color-mix(in srgb, var(--insight-color) 30%, transparent);
+    }
+    .doc-edit-meta-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border-radius: 2px;
+      padding: 2px 8px;
+      font-family: var(--font-mix);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      text-transform: none;
+      letter-spacing: 0;
+      touch-action: manipulation;
+    }
+    .doc-edit-meta-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
     .tofu-new-card {
       border-style: dashed;
       align-items: center;
@@ -1024,6 +1117,21 @@
       font-weight: 400;
     }
 
+    body[data-lang-mode="bilingual-32"] .sent-en,
+    body[data-lang-mode="bilingual-32"] .prose-en {
+      font-size: calc(12px * var(--reader-scale));
+      line-height: 1.68;
+      margin-bottom: 8px;
+    }
+    body[data-lang-mode="bilingual-32"] .sent-zh,
+    body[data-lang-mode="bilingual-32"] .prose-zh {
+      font-size: calc(18px * var(--reader-scale));
+      line-height: 1.9;
+    }
+    body[data-lang-mode="bilingual-32"] .prose-en .sent-num {
+      font-size: calc(8px * var(--reader-scale));
+      transform: translateY(-1.35em);
+    }
     body[data-lang-mode="zh"] .sent-en,
     body[data-lang-mode="zh"] .prose-en { display: none; }
     body[data-lang-mode="en"] .sent-zh,
@@ -1734,22 +1842,64 @@
       .float-video-card, .float-img-card { width: 330px; }
     }
     @media (max-width: 820px) {
-      .topbar { padding: 0 10px; gap: 6px; overflow-x: auto; }
+      :root { --topbar-h: 92px; }
+      .topbar {
+        height: auto;
+        min-height: 52px;
+        padding: 6px 10px;
+        gap: 6px;
+        flex-wrap: wrap;
+        overflow-x: visible;
+      }
+      .topbar-left {
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+      }
       .topbar-title { display: none; }
-      .search-input { width: 104px; }
-      .search-input:focus { width: 128px; }
-      .topbar-actions { overflow-x: auto; flex: 1; justify-content: flex-end; }
-      .toc-float-btn { left: 10px; top: calc(var(--topbar-h) + 10px); }
-      .toc-drawer { left: 10px; top: calc(var(--topbar-h) + 44px); }
+      .topbar-search { flex: 1; min-width: 0; }
+      .search-input,
+      .search-input:focus { width: 100%; min-width: 60px; }
+      .topbar-actions {
+        width: 100%;
+        flex: none;
+        overflow-x: auto;
+        justify-content: flex-start;
+        gap: 6px;
+        padding-bottom: 2px;
+      }
+      body.in-library-mode .topbar-search,
+      body.in-library-mode .reader-only-ctrl { display: none !important; }
+      body.in-library-mode .topbar-left { width: auto; }
+      body.in-library-mode .topbar-actions { width: auto; flex: 1; justify-content: flex-end; }
+      .library-home { padding: calc(var(--topbar-h) + 14px) 12px 72px; }
+      .lib-header { flex-direction: column; align-items: stretch; gap: 10px; }
+      .lib-filter-select { max-width: none; flex: 1; min-width: 140px; }
+      .lib-grid { grid-template-columns: 1fr; gap: 14px; }
+      .toc-float-btn { left: auto; right: 10px; top: calc(var(--topbar-h) + 8px); }
+      .toc-drawer { left: 10px; right: 10px; width: auto; top: calc(var(--topbar-h) + 42px); max-height: 58dvh; }
+      .modal-backdrop { padding: 8px; }
+      .lightbox-dialog { max-height: 94dvh; }
       .lightbox-body {
         grid-template-columns: 1fr;
         overflow-y: auto;
       }
       .lightbox-side { border-left: none; border-top: 1px solid var(--border); }
-      .floating-dock { right: 10px; top: calc(var(--topbar-h) + 10px); }
-      .float-video-card, .float-img-card { width: 270px; }
-      .float-img-stage img { max-height: 190px; }
-      .reader-shell { padding: calc(var(--topbar-h) + 28px) 16px 140px; }
+      .floating-dock {
+        left: 8px;
+        right: 8px;
+        top: auto;
+        bottom: 8px;
+        max-width: none;
+        max-height: 46dvh;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .float-video-card, .float-img-card { width: 100%; max-width: 100%; }
+      .float-img-card.is-minimized { width: auto; align-self: flex-end; }
+      .dock-resize-grip { display: none; }
+      .float-img-stage img { max-height: 150px; }
+      .reader-shell { padding: calc(var(--topbar-h) + 22px) 14px 220px; }
     }
   </style>
 
@@ -2138,18 +2288,23 @@
     }
     .simple-gen-dialog::before { top: 0; left: 0; border-width: 2px 0 0 2px; }
     .simple-gen-dialog::after  { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+    @media (max-width: 820px) {
+      .studio-dialog { height: 94dvh; }
+      .studio-panel { padding: 14px; }
+      .simple-gen-dialog { padding: 18px 16px; max-height: 92dvh; overflow-y: auto; }
+    }
     @media (max-width: 720px) {
       .form-grid, .gem-trans-grid, .overlap-diff-cols { grid-template-columns: 1fr; }
     }
   </style>
 </head>
-<body>
+<body data-lang-mode="bilingual-32">
 
   <!-- Top Navigation Bar (Pure Typographic Labels, Zero Icons/Emojis) -->
   <header class="topbar">
     <div class="topbar-left">
       <span class="brand-rule"></span>
-      <span class="topbar-title" id="topbar-title">互動影音精讀工坊</span>
+      <span class="topbar-title" id="topbar-title">Vbook</span>
       <div class="topbar-search" id="topbar-search">
         <input type="search" id="doc-search-input" class="search-input" placeholder="搜尋內文..." aria-label="搜尋內文關鍵字" />
         <span class="mono search-count" id="doc-search-count"></span>
@@ -2165,26 +2320,27 @@
     </div>
 
     <div class="topbar-actions">
-      <button type="button" class="ctrl-btn hidden" id="open-library-btn">書庫首頁</button>
-      <div class="seg-group" title="版面樣式">
+      <button type="button" class="ctrl-btn hidden" id="open-library-btn">首頁</button>
+      <div class="seg-group reader-only-ctrl" title="版面樣式">
         <button type="button" class="seg-btn active" data-layout-btn="article">文章</button>
         <button type="button" class="seg-btn" data-layout-btn="sentence">逐句</button>
       </div>
 
-      <div class="seg-group" title="雙語顯示模式">
-        <button type="button" class="seg-btn active" data-lang-btn="bilingual">雙語</button>
+      <div class="seg-group reader-only-ctrl" title="雙語顯示模式">
+        <button type="button" class="seg-btn active" data-lang-btn="bilingual-32" title="中文字型與英文字型 3:2（預設）">3:2</button>
+        <button type="button" class="seg-btn" data-lang-btn="bilingual" title="標準雙語對照">雙語</button>
         <button type="button" class="seg-btn" data-lang-btn="zh">中</button>
         <button type="button" class="seg-btn" data-lang-btn="en">EN</button>
       </div>
 
-      <div class="seg-group" title="字體大小">
+      <div class="seg-group reader-only-ctrl" title="字體大小">
         <button type="button" class="seg-btn" id="font-dec-btn">A-</button>
         <button type="button" class="seg-btn" id="font-inc-btn">A+</button>
       </div>
 
       <button type="button" class="ctrl-btn" id="theme-toggle-btn">深色模式</button>
 
-      <button type="button" class="ctrl-btn primary" id="open-studio-btn" data-studio-only="true">編製工作室</button>
+      <button type="button" class="ctrl-btn primary" id="open-studio-btn" data-studio-only="true">工作室</button>
     </div>
   </header>
 
@@ -2285,24 +2441,35 @@
   <section class="library-home hidden" id="library-home">
     <div class="lib-header">
       <div>
-        <div class="mono" style="font-size:11px; color:var(--accent); font-weight:700; letter-spacing:0.08em;">CLOUD LIBRARY · GOOGLE SHEET + DRIVE</div>
-        <h1 style="margin:6px 0 4px; font-size:26px; font-weight:900;">影音精讀雲端書庫</h1>
+        <div class="mono" style="font-size:11px; color:var(--accent); font-weight:700; letter-spacing:0.08em;">VBOOK LIBRARY</div>
+        <h1 style="margin:6px 0 4px; font-size:26px; font-weight:900;">Vbook 書庫</h1>
         <div style="font-size:13px; color:var(--text-muted);" id="lib-status">載入中...</div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="ctrl-btn" id="lib-refresh-btn">重新整理目錄</button>
         <button type="button" class="ctrl-btn" id="lib-to-reader-btn">回到目前閱讀頁</button>
-        <label class="ctrl-btn" style="cursor:pointer;" title="可一次選取一個或多個既有 .html 讀本檔，直接存入 Google 雲端書庫">
-          匯入既有 HTML 存雲端
+        <button type="button" class="ctrl-btn" id="lib-rescan-tags-btn" data-studio-only="true" title="第 1 道：補標過去讀本缺失的講者、頻道與中文譯名">補標講者／頻道</button>
+        <button type="button" class="ctrl-btn" id="lib-unify-names-btn" data-studio-only="true" title="第 2 道：整體檢查書庫講者清單，將同一人的不同寫法統一標準化">統一講者名稱</button>
+        <label class="ctrl-btn" style="cursor:pointer;" title="可一次選取一個或多個既有 .html 讀本檔，直接存入 Vbook 雲端書庫">
+          匯入 HTML
           <input type="file" id="lib-import-html-file" accept=".html,.htm" multiple style="display:none;" />
         </label>
-        <button type="button" class="ctrl-btn primary" id="lib-new-video-btn">+ 製作新影片讀本</button>
+        <button type="button" class="ctrl-btn primary" id="lib-new-video-btn">+ 新增 Vbook</button>
       </div>
     </div>
     <div class="lib-toolbar">
-      <input type="search" class="lib-search-box" id="lib-search-input" placeholder="搜尋影片標題或講者 / 領域..." />
+      <input type="search" class="lib-search-box" id="lib-search-input" placeholder="搜尋影片標題、講者或頻道..." />
       <button type="button" class="ctrl-btn primary" id="lib-quick-gen-btn" data-studio-only="true" style="height:34px; padding:0 16px;">生成</button>
       <button type="button" class="ctrl-btn" id="lib-star-filter-btn">☆ 僅看星星收藏</button>
+    </div>
+    <div class="lib-filters-bar" id="lib-filters-bar">
+      <select class="lib-filter-select" id="lib-speaker-filter" aria-label="依講者篩選">
+        <option value="">全部講者</option>
+      </select>
+      <select class="lib-filter-select" id="lib-channel-filter" aria-label="依頻道篩選">
+        <option value="">全部頻道</option>
+      </select>
+      <button type="button" class="ctrl-btn hidden" id="lib-clear-filter-btn" style="height:32px;">清除篩選</button>
     </div>
     <div class="lib-grid" id="lib-grid"></div>
   </section>
@@ -2316,11 +2483,13 @@
     <header class="doc-header">
       <div class="doc-eyebrow">
         <span id="doc-speaker">USER GUIDE</span>
+        <span class="doc-tag-chip is-channel hidden" id="doc-channel-tag"></span>
         <span>/</span>
-        <span class="mono">INTERACTIVE LECTURE MONOGRAPH</span>
+        <span class="mono">VBOOK</span>
+        <button type="button" class="doc-edit-meta-btn" id="doc-edit-meta-btn">編輯主題與標籤</button>
       </div>
-      <h1 class="doc-title" id="doc-title">互動影音精讀工坊 — 使用指南與示範讀本</h1>
-      <p class="doc-subtitle" id="doc-subtitle">開箱即讀的格式示範與操作手冊・點右上「編製工作室」貼上 YouTube 網址，即可一鍵全自動生成雙語精讀本。</p>
+      <h1 class="doc-title" id="doc-title">Vbook 使用指南</h1>
+      <p class="doc-subtitle" id="doc-subtitle">點右上「生成」貼上 YouTube 網址即可建立雙語 Vbook。</p>
       <div class="doc-quickbar">
         <button type="button" class="ctrl-btn primary" id="hero-play-btn">從頭同步觀看講座</button>
         <label class="ctrl-btn" style="cursor:pointer;" title="直接選取電腦中的 MP4 / WebM 影片，免上傳且支援精準逐句亮燈">
@@ -2389,7 +2558,7 @@
     <div class="studio-dialog">
       <div class="lightbox-head">
         <div style="display:flex; align-items:center; gap:12px;">
-          <strong>複合媒體讀本編製工作室</strong>
+          <strong>Vbook 工作室</strong>
           <span class="mono" style="font-size:11px; color:var(--text-muted);" id="studio-save-status">IndexedDB 自動儲存就緒</span>
         </div>
         <button type="button" class="ctrl-btn" id="studio-close-btn">返回閱讀器預覽</button>
@@ -2448,13 +2617,25 @@
           <div class="studio-accordion-body">
             <div class="form-grid">
               <div>
-                <label class="field-label">影片 / 講座標題（留空將由 AI 解析影片自動填寫）</label>
+                <label class="field-label">主題名稱 / 講座標題（留空由 AI 自動填寫）</label>
                 <input class="field-input" id="st-title" placeholder="送出 AI 後將自動識別填寫，亦可自行修改..." />
               </div>
               <div>
-                <label class="field-label">講者 / 頻道 / 主題領域（留空由 AI 自動識別）</label>
+                <label class="field-label">講者原名（留空由 AI 自動識別）</label>
+                <input class="field-input" id="st-speaker" placeholder="例如：Carlo Rovelli" />
+              </div>
+              <div>
+                <label class="field-label">講者中文通俗稱呼（AI 自動翻譯，可修改）</label>
+                <input class="field-input" id="st-speaker-zh" placeholder="例如：卡洛·羅威利" />
+              </div>
+              <div>
+                <label class="field-label">頻道標籤原名（AI 自動偵測，可修改）</label>
+                <input class="field-input" id="st-channel" placeholder="例如：The Royal Institution" />
+              </div>
+              <div>
+                <label class="field-label">頻道中文翻譯（AI 自動翻譯，可修改）</label>
                 <div style="display:flex; gap:6px;">
-                  <input class="field-input" id="st-speaker" placeholder="例如：Carlo Rovelli · 理論物理" />
+                  <input class="field-input" id="st-channel-zh" placeholder="例如：英國皇家學會" />
                   <button type="button" class="ctrl-btn" id="st-save-meta-btn" style="flex-shrink:0;">套用資訊</button>
                 </div>
               </div>
@@ -2838,16 +3019,12 @@
     <div class="simple-gen-dialog">
       <div id="sg-form-view">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-          <strong style="font-size:16px;">新增雙語精讀影片</strong>
+          <strong style="font-size:16px;">新增 Vbook</strong>
           <button type="button" class="note-close-btn" id="sg-close-btn">關閉</button>
         </div>
-        <div style="margin-bottom:12px;">
+        <div style="margin-bottom:14px;">
           <label class="field-label">YouTube 影片連結</label>
           <input class="field-input" id="sg-url" placeholder="https://www.youtube.com/watch?v=..." />
-        </div>
-        <div style="margin-bottom:14px;">
-          <label class="field-label">影片長度（分鐘，可留空自動偵測）</label>
-          <input type="number" class="field-input" id="sg-mins" min="1" max="360" placeholder="例如：25（留空則自動偵測）" />
         </div>
         <label style="display:inline-flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; margin-bottom:18px;">
           <input type="checkbox" id="sg-deep" />
@@ -2880,12 +3057,88 @@
     </div>
   </div>
 
+  <!-- Metadata Editor Modal (Title / Speaker + 中文通俗稱呼 / Channel) -->
+  <div class="modal-backdrop hidden" id="meta-edit-modal">
+    <div class="lightbox-dialog" style="max-width:500px; padding:22px 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <strong style="font-size:16px;">編輯主題名稱與講者／頻道標籤</strong>
+        <button type="button" class="note-close-btn" id="me-close-btn">關閉</button>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">主題名稱</label>
+        <input id="me-title" style="width:100%; padding:8px 10px; border:1px solid var(--ink-hairline); background:var(--bg-elevated); color:var(--text); border-radius:2px; font-family:var(--font-mix); font-size:13px;" placeholder="輸入講座主題名稱..." />
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">講者原名</label>
+        <input id="me-speaker" style="width:100%; padding:8px 10px; border:1px solid var(--ink-hairline); background:var(--bg-elevated); color:var(--text); border-radius:2px; font-family:var(--font-mix); font-size:13px;" placeholder="例如：Carlo Rovelli" />
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">講者中文通俗稱呼（AI 翻譯，可自行微調）</label>
+        <input id="me-speaker-zh" style="width:100%; padding:8px 10px; border:1px solid var(--ink-hairline); background:var(--bg-elevated); color:var(--text); border-radius:2px; font-family:var(--font-mix); font-size:13px;" placeholder="例如：卡洛·羅威利" />
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">頻道標籤原名</label>
+        <input id="me-channel" style="width:100%; padding:8px 10px; border:1px solid var(--ink-hairline); background:var(--bg-elevated); color:var(--text); border-radius:2px; font-family:var(--font-mix); font-size:13px;" placeholder="例如：TED / The Royal Institution" />
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">頻道中文翻譯（AI 翻譯，可自行微調）</label>
+        <input id="me-channel-zh" style="width:100%; padding:8px 10px; border:1px solid var(--ink-hairline); background:var(--bg-elevated); color:var(--text); border-radius:2px; font-family:var(--font-mix); font-size:13px;" placeholder="例如：英國皇家學會" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="ctrl-btn" id="me-cancel-btn">取消</button>
+        <button type="button" class="ctrl-btn primary" id="me-save-btn">儲存並同步</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 道 1: Batch Rescan Past Videos for Speaker & Channel Tags (Studio Only) -->
+  <div class="modal-backdrop hidden" id="rescan-tags-modal" data-studio-only="true">
+    <div class="simple-gen-dialog" style="max-width:680px; max-height:88vh; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:16px;">補標講者與頻道（含中文譯名）</strong>
+        <button type="button" class="note-close-btn" id="rt-close-btn">關閉</button>
+      </div>
+      <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px; line-height:1.6;">
+        自動讀取過去已存於書庫的 Vbook，補標<strong>講者原名、中文通俗稱呼</strong>與<strong>頻道原名、頻道中文翻譯</strong>並寫回雲端。
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" class="ctrl-btn" id="rt-select-missing-btn">僅選尚未完整標記</button>
+        <button type="button" class="ctrl-btn" id="rt-select-all-btn">全選重掃</button>
+        <button type="button" class="ctrl-btn primary" id="rt-start-btn" style="margin-left:auto;">開始補標</button>
+        <button type="button" class="ctrl-btn" id="rt-stop-btn" style="color:var(--accent-red);">停止</button>
+      </div>
+      <div class="progress-bar-wrap" style="margin:6px 0;"><div class="progress-bar-fill" id="rt-progress"></div></div>
+      <div class="mono" id="rt-status" style="font-size:11.5px; color:var(--accent); margin-bottom:8px;">待命中</div>
+      <div id="rt-list" style="flex:1; overflow-y:auto; border:1px solid var(--border); border-radius:2px; padding:8px; background:var(--bg-elevated); display:flex; flex-direction:column; gap:6px; min-height:180px;"></div>
+    </div>
+  </div>
+
+  <!-- 道 2: Whole-Library Speaker Name Unification Check (Studio Only) -->
+  <div class="modal-backdrop hidden" id="unify-names-modal" data-studio-only="true">
+    <div class="simple-gen-dialog" style="max-width:720px; max-height:88vh; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:16px;">講者名稱統一檢查（全書庫去重合併）</strong>
+        <button type="button" class="note-close-btn" id="un-close-btn">關閉</button>
+      </div>
+      <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px; line-height:1.6;">
+        將目前書庫所有講者標籤整體送交 AI 比對，找出同一位講者的不同寫法或譯名差異；確認後一併將雲端讀本統一為單一標準名稱。
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" class="ctrl-btn" id="un-scan-btn">重新整體檢查所有講者</button>
+        <button type="button" class="ctrl-btn primary" id="un-apply-btn" style="margin-left:auto;" disabled>套用勾選的統一修改至雲端</button>
+      </div>
+      <div class="progress-bar-wrap" style="margin:6px 0;"><div class="progress-bar-fill" id="un-progress"></div></div>
+      <div class="mono" id="un-status" style="font-size:11.5px; color:var(--accent); margin-bottom:8px;">準備檢查中...</div>
+      <div id="un-list" style="flex:1; overflow-y:auto; border:1px solid var(--border); border-radius:2px; padding:8px; background:var(--bg-elevated); display:flex; flex-direction:column; gap:8px; min-height:200px;"></div>
+    </div>
+  </div>
+
   <!-- Embedded Project Data -->
   <script id="app-data" type="application/json">
 {
   "meta": {
-    "title": "互動影音精讀工坊 — 使用指南與示範讀本",
-    "subtitle": "開箱即讀的格式示範與操作手冊・點右上「編製工作室」貼上 YouTube 網址，即可一鍵全自動生成雙語精讀本。",
+    "title": "Vbook 使用指南",
+    "subtitle": "點右上「生成」貼上 YouTube 網址即可建立雙語 Vbook。",
     "speaker": "USER GUIDE",
     "videoUrl": "",
     "isDefaultGuide": true
@@ -3038,7 +3291,7 @@
 
       let currentScaleLevel = 1;
       const SCALES = [0.9, 1, 1.12, 1.25];
-      let langMode = 'bilingual';
+      let langMode = 'bilingual-32';
       let layoutMode = 'article';
       let subMode = 'bilingual';
 
@@ -3195,9 +3448,16 @@
         rebuildIndices();
 
         const meta = DATA.meta || {};
-        $('topbar-title').textContent = meta.title || '互動影音讀本';
-        $('doc-title').textContent = meta.title || '未命名講座';
-        $('doc-speaker').textContent = meta.speaker || 'Lecture Reader';
+        const spDisplay = formatSpeakerDisplay(meta) || 'Vbook';
+        const chDisplay = formatChannelDisplay(meta);
+        $('topbar-title').textContent = meta.title || 'Vbook';
+        $('doc-title').textContent = meta.title || '未命名 Vbook';
+        $('doc-speaker').textContent = spDisplay;
+        const chTagEl = $('doc-channel-tag');
+        if (chTagEl) {
+          chTagEl.textContent = chDisplay;
+          chTagEl.classList.toggle('hidden', !chDisplay);
+        }
         $('doc-subtitle').textContent = meta.subtitle || '';
         $('doc-stats').textContent = `${(DATA.chapters || []).length} CH / ${allSentences.length} LINES / ${sortedImages.length} SLIDES / ${(DATA.terms || []).length} TERMS`;
 
@@ -4404,11 +4664,92 @@
         });
       }
 
+      function formatSpeakerDisplay(metaOrObj) {
+        const sp = String(metaOrObj?.speaker || '').trim();
+        const spZh = String(metaOrObj?.speakerZh || '').trim();
+        if (spZh && sp && spZh.toLowerCase() !== sp.toLowerCase()) {
+          if (sp.includes(spZh)) return sp;
+          return `${spZh} (${sp})`;
+        }
+        return spZh || sp || '';
+      }
+
+      function formatChannelDisplay(metaOrObj) {
+        const ch = String(metaOrObj?.channel || '').trim();
+        const chZh = String(metaOrObj?.channelZh || '').trim();
+        if (chZh && ch && chZh.toLowerCase() !== ch.toLowerCase()) {
+          if (ch.includes(chZh)) return ch;
+          return `${chZh} (${ch})`;
+        }
+        return chZh || ch || '';
+      }
+
+      function packSpeakerSummary(meta) {
+        const spPart = formatSpeakerDisplay(meta);
+        const chPart = formatChannelDisplay(meta);
+        if (chPart) return `${spPart}｜頻道:${chPart}`;
+        return spPart;
+      }
+
+      function unpackLibraryMeta(item) {
+        const rawSp = String(item?.speaker || '').trim();
+        let spText = rawSp;
+        let chText = String(item?.channel || '').trim();
+        const markerIdx = rawSp.indexOf('｜頻道:');
+        if (markerIdx !== -1) {
+          spText = rawSp.slice(0, markerIdx).trim();
+          const packedCh = rawSp.slice(markerIdx + 4).trim();
+          if (packedCh && (!chText || packedCh.includes(chText))) chText = packedCh;
+        }
+        let spZh = String(item?.speaker_zh || item?.speakerZh || '').trim();
+        let spOrig = '';
+        const parenM = spText.match(/^(.+?)\s*\(([^)]+)\)$/);
+        if (parenM && /[\u4e00-\u9fff]/.test(parenM[1])) {
+          if (!spZh) spZh = parenM[1].trim();
+          spOrig = parenM[2].trim();
+        } else if (/[\u4e00-\u9fff]/.test(spText)) {
+          if (!spZh) spZh = spText;
+        } else {
+          spOrig = spText;
+        }
+        const speakerLabel = spZh && spOrig && spZh.toLowerCase() !== spOrig.toLowerCase()
+          ? `${spZh} (${spOrig})`
+          : (spZh || spOrig || spText);
+
+        let chZh = String(item?.channel_zh || item?.channelZh || '').trim();
+        let chOrig = '';
+        const chParenM = chText.match(/^(.+?)\s*\(([^)]+)\)$/);
+        if (chParenM && /[\u4e00-\u9fff]/.test(chParenM[1])) {
+          if (!chZh) chZh = chParenM[1].trim();
+          chOrig = chParenM[2].trim();
+        } else if (/[\u4e00-\u9fff]/.test(chText)) {
+          if (!chZh) chZh = chText;
+        } else {
+          chOrig = chText;
+        }
+        const channelLabel = chZh && chOrig && chZh.toLowerCase() !== chOrig.toLowerCase()
+          ? `${chZh} (${chOrig})`
+          : (chZh || chOrig || chText);
+
+        return {
+          speakerLabel,
+          speakerZh: spZh,
+          speakerOrig: spOrig,
+          channel: channelLabel,
+          channelLabel,
+          channelZh: chZh,
+          channelOrig: chOrig,
+          needsScan: !channelLabel || (!spZh && Boolean(spText)) || (!chZh && Boolean(chOrig))
+        };
+      }
+
       /* ---------- Cloud Library (Google Sheet Index + Drive JSON) ---------- */
       const CloudLib = {
         items: [],
         starOnly: false,
         searchQ: '',
+        speakerFilter: '',
+        channelFilter: '',
         favSyncTimer: null,
         absorbHashConfig() {
           try {
@@ -4500,8 +4841,11 @@
             videoId,
             data: cleanCopy,
             metaSummary: {
-              title: projData.meta.title || '未命名影片',
-              speaker: projData.meta.speaker || '',
+              title: projData.meta.title || '未命名 Vbook',
+              speaker: packSpeakerSummary(projData.meta),
+              speakerZh: projData.meta.speakerZh || '',
+              channel: projData.meta.channel || '',
+              channelZh: projData.meta.channelZh || '',
               videoUrl: projData.meta.videoUrl || '',
               thumbUrl,
               lastViewedAt: Date.now(),
@@ -4522,21 +4866,60 @@
         renderGrid() {
           const grid = $('lib-grid');
           if (!grid) return;
+
+          const spCounts = new Map();
+          const chCounts = new Map();
+          const enriched = this.items.map(it => {
+            const u = unpackLibraryMeta(it);
+            if (u.speakerLabel) spCounts.set(u.speakerLabel, (spCounts.get(u.speakerLabel) || 0) + 1);
+            if (u.channel) chCounts.set(u.channel, (chCounts.get(u.channel) || 0) + 1);
+            return { it, u };
+          });
+
+          if (this.speakerFilter && !spCounts.has(this.speakerFilter)) this.speakerFilter = '';
+          if (this.channelFilter && !chCounts.has(this.channelFilter)) this.channelFilter = '';
+
+          const spSel = $('lib-speaker-filter');
+          if (spSel) {
+            const opts = Array.from(spCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+            spSel.innerHTML = `<option value="">全部講者（${spCounts.size}）</option>` +
+              opts.map(([lbl, cnt]) => `<option value="${escapeAttr(lbl)}">${escapeHtml(lbl)} (${cnt})</option>`).join('');
+            spSel.value = this.speakerFilter;
+          }
+          const chSel = $('lib-channel-filter');
+          if (chSel) {
+            const opts = Array.from(chCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+            chSel.innerHTML = `<option value="">全部頻道（${chCounts.size}）</option>` +
+              opts.map(([lbl, cnt]) => `<option value="${escapeAttr(lbl)}">${escapeHtml(lbl)} (${cnt})</option>`).join('');
+            chSel.value = this.channelFilter;
+          }
+          const hasFilter = Boolean(this.searchQ.trim() || this.starOnly || this.speakerFilter || this.channelFilter);
+          $('lib-clear-filter-btn')?.classList.toggle('hidden', !hasFilter);
+
           const q = this.searchQ.trim().toLowerCase();
-          const filtered = this.items.filter(it => {
+          const filtered = enriched.filter(({ it, u }) => {
             if (this.starOnly && !it.starred) return false;
-            if (q && !`${it.title} ${it.speaker}`.toLowerCase().includes(q)) return false;
+            if (this.speakerFilter && u.speakerLabel !== this.speakerFilter) return false;
+            if (this.channelFilter && u.channel !== this.channelFilter) return false;
+            if (q && !`${it.title} ${it.speaker} ${u.speakerLabel} ${u.channel}`.toLowerCase().includes(q)) return false;
             return true;
           });
+
           const newCardHtml = document.getElementById('studio-script') ? `
             <div class="tofu-card tofu-new-card" id="lib-card-create-new">
               <div style="font-size:28px; font-weight:300;">＋</div>
-              <div style="font-weight:700; font-size:14px;">製作新影片讀本</div>
-              <div style="font-size:12px;">開啟編製工作室貼上 YouTube 網址</div>
+              <div style="font-weight:700; font-size:14px;">新增 Vbook</div>
+              <div style="font-size:12px;">貼上 YouTube 網址建立雙語讀本</div>
             </div>
           ` : '';
-          const cardsHtml = filtered.map(it => {
+          const cardsHtml = filtered.map(({ it, u }) => {
             const dt = it.last_viewed_at ? new Date(it.last_viewed_at).toLocaleDateString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+            const spTag = u.speakerLabel
+              ? `<button type="button" class="tofu-tag-btn is-speaker" data-lib-filter-speaker="${escapeAttr(u.speakerLabel)}" title="篩選此講者：${escapeAttr(u.speakerLabel)}">${escapeHtml(u.speakerLabel)}</button>`
+              : '<span class="tofu-tag-btn">未標記講者</span>';
+            const chTag = u.channel
+              ? `<button type="button" class="tofu-tag-btn is-channel" data-lib-filter-channel="${escapeAttr(u.channel)}" title="篩選此頻道：${escapeAttr(u.channel)}">${escapeHtml(u.channel)}</button>`
+              : '';
             return `
               <article class="tofu-card" data-lib-open="${escapeAttr(it.video_id)}">
                 <div class="tofu-thumb">
@@ -4545,10 +4928,13 @@
                 </div>
                 <div class="tofu-body">
                   <div class="tofu-title">${escapeHtml(it.title)}</div>
-                  <div class="tofu-speaker">${escapeHtml(it.speaker || '講座')}</div>
+                  <div class="tofu-tags">${spTag}${chTag}</div>
                   <div class="tofu-foot">
                     <span>${escapeHtml(it.stats_text || '')}${dt ? ' · ' + escapeHtml(dt) : ''}</span>
-                    <button type="button" class="tofu-del-btn" data-lib-del="${escapeAttr(it.video_id)}" title="刪除雲端影片">刪除</button>
+                    <span class="tofu-foot-actions">
+                      <button type="button" class="tofu-edit-btn" data-lib-edit="${escapeAttr(it.video_id)}" title="編輯主題、講者稱呼與頻道">編輯</button>
+                      <button type="button" class="tofu-del-btn" data-lib-del="${escapeAttr(it.video_id)}" title="刪除雲端影片">刪除</button>
+                    </span>
                   </div>
                 </div>
               </article>
@@ -4632,10 +5018,157 @@
           btn.classList.toggle('primary', CloudLib.starOnly);
           CloudLib.renderGrid();
         });
+        $('lib-speaker-filter')?.addEventListener('change', (e) => {
+          CloudLib.speakerFilter = e.target.value;
+          CloudLib.renderGrid();
+        });
+        $('lib-channel-filter')?.addEventListener('change', (e) => {
+          CloudLib.channelFilter = e.target.value;
+          CloudLib.renderGrid();
+        });
+        $('lib-clear-filter-btn')?.addEventListener('click', () => {
+          CloudLib.searchQ = '';
+          CloudLib.starOnly = false;
+          CloudLib.speakerFilter = '';
+          CloudLib.channelFilter = '';
+          if ($('lib-search-input')) $('lib-search-input').value = '';
+          const sBtn = $('lib-star-filter-btn');
+          if (sBtn) { sBtn.textContent = '☆ 僅看星星收藏'; sBtn.classList.remove('primary'); }
+          CloudLib.renderGrid();
+        });
+
+        let editingMetaVideoId = null;
+        function openMetaEditor(videoId = null) {
+          editingMetaVideoId = videoId;
+          if (videoId) {
+            const it = CloudLib.items.find(x => x.video_id === videoId);
+            if (!it) return;
+            const u = unpackLibraryMeta(it);
+            $('me-title').value = it.title || '';
+            $('me-speaker').value = u.speakerOrig || (u.speakerZh ? '' : u.speakerLabel);
+            $('me-speaker-zh').value = u.speakerZh || '';
+            $('me-channel').value = u.channelOrig || (u.channelZh ? '' : u.channelLabel);
+            if ($('me-channel-zh')) $('me-channel-zh').value = u.channelZh || '';
+          } else {
+            const m = DATA.meta || {};
+            $('me-title').value = m.title || '';
+            $('me-speaker').value = m.speaker || '';
+            $('me-speaker-zh').value = m.speakerZh || '';
+            $('me-channel').value = m.channel || '';
+            if ($('me-channel-zh')) $('me-channel-zh').value = m.channelZh || '';
+          }
+          $('meta-edit-modal')?.classList.remove('hidden');
+        }
+        $('doc-edit-meta-btn')?.addEventListener('click', () => openMetaEditor(null));
+        $('me-close-btn')?.addEventListener('click', () => $('meta-edit-modal')?.classList.add('hidden'));
+        $('me-cancel-btn')?.addEventListener('click', () => $('meta-edit-modal')?.classList.add('hidden'));
+        $('meta-edit-modal')?.addEventListener('click', (e) => {
+          if (e.target === $('meta-edit-modal')) $('meta-edit-modal').classList.add('hidden');
+        });
+        $('me-save-btn')?.addEventListener('click', async () => {
+          const newTitle = $('me-title').value.trim() || '未命名 Vbook';
+          const newSpeaker = $('me-speaker').value.trim();
+          const newSpeakerZh = $('me-speaker-zh').value.trim();
+          const newChannel = $('me-channel').value.trim();
+          const newChannelZh = ($('me-channel-zh')?.value || '').trim();
+          const saveBtn = $('me-save-btn');
+          saveBtn.disabled = true;
+          saveBtn.textContent = '儲存中...';
+          try {
+            if (editingMetaVideoId) {
+              const vid = editingMetaVideoId;
+              let targetData = null;
+              if (DATA?.meta?._cloudVideoId === vid) {
+                DATA.meta = {
+                  ...DATA.meta,
+                  title: newTitle,
+                  speaker: newSpeaker,
+                  speakerZh: newSpeakerZh,
+                  channel: newChannel,
+                  channelZh: newChannelZh,
+                  subtitle: ''
+                };
+                targetData = DATA;
+                renderReader();
+                window.dispatchEvent(new CustomEvent('reader:cloud-loaded'));
+              } else {
+                const res = await CloudLib.callGas({ action: 'load', videoId: vid });
+                if (!res.data) throw new Error('讀取雲端資料失敗');
+                res.data.meta = {
+                  ...(res.data.meta || {}),
+                  _cloudVideoId: vid,
+                  title: newTitle,
+                  speaker: newSpeaker,
+                  speakerZh: newSpeakerZh,
+                  channel: newChannel,
+                  channelZh: newChannelZh,
+                  subtitle: ''
+                };
+                targetData = res.data;
+              }
+              await CloudLib.saveProjectObjectToCloud(targetData);
+              const item = CloudLib.items.find(x => x.video_id === vid);
+              if (item) {
+                item.title = newTitle;
+                item.speaker = packSpeakerSummary(targetData.meta);
+                item.speaker_zh = newSpeakerZh;
+                item.channel = newChannel;
+                item.channel_zh = newChannelZh;
+              }
+              CloudLib.renderGrid();
+            } else {
+              DATA.meta = {
+                ...(DATA.meta || {}),
+                title: newTitle,
+                speaker: newSpeaker,
+                speakerZh: newSpeakerZh,
+                channel: newChannel,
+                channelZh: newChannelZh,
+                subtitle: ''
+              };
+              delete DATA.meta.isDefaultGuide;
+              renderReader();
+              window.dispatchEvent(new CustomEvent('reader:data-mutated'));
+              window.dispatchEvent(new CustomEvent('reader:cloud-loaded'));
+              if (CloudLib.getConfig().url) {
+                await CloudLib.saveCurrentToCloud(true).catch(() => {});
+              }
+            }
+            $('meta-edit-modal').classList.add('hidden');
+          } catch (err) {
+            alert('儲存失敗：' + err.message);
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = '儲存並同步';
+          }
+        });
+
         $('lib-grid')?.addEventListener('click', async (e) => {
           if (e.target.closest('#lib-card-create-new')) {
             if (typeof window.__OPEN_SIMPLE_GEN__ === 'function') window.__OPEN_SIMPLE_GEN__();
             else $('open-studio-btn')?.click();
+            return;
+          }
+          const spFilterBtn = e.target.closest('[data-lib-filter-speaker]');
+          if (spFilterBtn) {
+            e.stopPropagation();
+            const val = spFilterBtn.dataset.libFilterSpeaker;
+            CloudLib.speakerFilter = CloudLib.speakerFilter === val ? '' : val;
+            CloudLib.renderGrid();
+            return;
+          }
+          const chFilterBtn = e.target.closest('[data-lib-filter-channel]');
+          if (chFilterBtn) {
+            e.stopPropagation();
+            const val = chFilterBtn.dataset.libFilterChannel;
+            CloudLib.channelFilter = CloudLib.channelFilter === val ? '' : val;
+            CloudLib.renderGrid();
+            return;
+          }
+          const editBtn = e.target.closest('[data-lib-edit]');
+          if (editBtn) {
+            e.stopPropagation();
+            openMetaEditor(editBtn.dataset.libEdit);
             return;
           }
           const starBtn = e.target.closest('[data-lib-star]');
@@ -4711,6 +5244,10 @@
           renderReader();
         },
         cloud: CloudLib,
+        formatSpeakerDisplay,
+        formatChannelDisplay,
+        packSpeakerSummary,
+        unpackLibraryMeta,
         playAtTime,
         extractYouTubeId,
         formatTime,
@@ -5310,6 +5847,9 @@ ${chunkText}`;
         const d = bridge.getData();
         $('st-title').value = d.meta?.title || '';
         $('st-speaker').value = d.meta?.speaker || '';
+        if ($('st-speaker-zh')) $('st-speaker-zh').value = d.meta?.speakerZh || '';
+        if ($('st-channel')) $('st-channel').value = d.meta?.channel || '';
+        if ($('st-channel-zh')) $('st-channel-zh').value = d.meta?.channelZh || '';
         $('st-video-url').value = d.meta?.videoUrl || '';
         updateRepairDiagnostics(d);
 
@@ -5402,7 +5942,10 @@ ${chunkText}`;
         clone.removeAttribute('data-theme');
         clone.removeAttribute('style');
         const body = clone.querySelector('body');
-        if (body) body.removeAttribute('data-lang-mode');
+        if (body) body.setAttribute('data-lang-mode', 'bilingual-32');
+        clone.querySelectorAll('[data-lang-btn]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.langBtn === 'bilingual-32');
+        });
 
         const clearIds = ['article-content', 'toc-rail', 'toc-drawer-list', 'mobile-toc-select', 'yt-player-mount', 'lb-pins-layer', 'lb-pin-list', 'float-img-cards', 'doc-search-count'];
         clearIds.forEach(id => {
@@ -5424,7 +5967,7 @@ ${chunkText}`;
         if (lbBtn) lbBtn.textContent = '隱藏圖上編號';
 
         const titleEl = clone.querySelector('title');
-        if (titleEl) titleEl.textContent = `${d.meta?.title || '互動影音讀本'} — 互動雙語讀本`;
+        if (titleEl) titleEl.textContent = `${d.meta?.title || 'Vbook'} — Vbook`;
 
         const cleanPayload = {
           meta: d.meta || {},
@@ -5510,15 +6053,22 @@ ${chunkText}`;
 
         $('st-save-meta-btn').addEventListener('click', () => {
           const d = bridge.getData();
+          const sp = $('st-speaker').value.trim();
+          const spZh = ($('st-speaker-zh')?.value || '').trim();
+          const ch = ($('st-channel')?.value || '').trim();
+          const chZh = ($('st-channel-zh')?.value || '').trim();
           d.meta = {
             ...d.meta,
             title: $('st-title').value.trim(),
-            speaker: $('st-speaker').value.trim(),
+            speaker: sp,
+            speakerZh: spZh,
+            channel: ch,
+            channelZh: chZh,
             videoUrl: $('st-video-url').value.trim(),
-            subtitle: `${$('st-speaker').value.trim() || '講座'} — 互動雙語精讀本`
+            subtitle: ''
           };
           commitData(d);
-          alert('已更新影片標題與網址設定。');
+          alert('已更新主題名稱、講者、頻道與網址設定。');
         });
 
         $('st-import-html-file').addEventListener('change', (e) => {
@@ -6946,7 +7496,7 @@ ${JSON.stringify(pass1)}`;
 
               if (res.status === 400) {
                 const errText = await res.text();
-                if (/offset|duration|exceed|out of range|past/i.test(errText)) {
+                if (/offset|duration|exceed|out of range|past|longer than|beyond/i.test(errText)) {
                   const e = new Error('片段超出影片總長');
                   e.isPastVideoEnd = true;
                   throw e;
@@ -7037,10 +7587,13 @@ ${JSON.stringify(pass1)}`;
           const absEndStr = bridge.formatTime(sp.fetchEnd);
           const metaAsk = sp.idx === 0 ? `
   "detectedMeta": {
-    "title": "依影片開頭與畫面辨識出的完整標題（若原標題為英文請附簡潔中文副標）",
-    "speaker": "講者／頻道名稱 · 主題領域（繁體中文）"
+    "title": "依影片開頭與畫面辨識出的完整主題標題（繁體中文為主，可附關鍵英文原名）",
+    "speaker": "主要講者英文或原名（不含Prof./Dr.頭銜與領域，例如 Carlo Rovelli）",
+    "speakerZh": "該講者在台灣最常見的中文通俗譯名或稱呼（例如 卡洛·羅威利；若原名已是中文則填中文）",
+    "channel": "發布此影片的 YouTube 頻道或節目原名（例如 The Royal Institution、TED、Veritasium）",
+    "channelZh": "該頻道的台灣繁體中文翻譯或常見稱呼（例如 英國皇家學會、真理元素；若為縮寫如 TED 則填 TED）"
   },` : '';
-          const metaRule = sp.idx === 0 ? `\n0. 請在 "detectedMeta" 欄位中自動填寫這部影片的真實標題與講者／主題領域。` : '';
+          const metaRule = sp.idx === 0 ? `\n0. 請在 "detectedMeta" 欄位中自動填寫這部影片的主題標題、講者原名、講者中文通俗稱呼、頻道原名與頻道中文翻譯。` : '';
 
           return `你是精準的雙語聽寫與講座整理專家。
 影片參考資訊：${meta?._autoTitlePending || meta?.isDefaultGuide ? '（請依影片實際內容辨識）' : (meta?.title || '講座影片')}
@@ -7126,11 +7679,18 @@ ${JSON.stringify(pass1)}`;
           if (firstMeta) {
             const curTitle = String(d.meta?.title || '').trim();
             const curSpeaker = String(d.meta?.speaker || '').trim();
+            const curSpeakerZh = String(d.meta?.speakerZh || '').trim();
+            const curChannel = String(d.meta?.channel || '').trim();
+            const curChannelZh = String(d.meta?.channelZh || '').trim();
             const shouldFillTitle = d.meta?._autoTitlePending || d.meta?.isDefaultGuide || !curTitle || curTitle === '解析準備中...';
             const shouldFillSpeaker = d.meta?._autoTitlePending || d.meta?.isDefaultGuide || !curSpeaker || curSpeaker === '解析中...';
             if (shouldFillTitle && firstMeta.title) d.meta.title = String(firstMeta.title).trim();
             if (shouldFillSpeaker && firstMeta.speaker) d.meta.speaker = String(firstMeta.speaker).trim();
-            d.meta.subtitle = `${d.meta.speaker || '講座'} — 互動雙語精讀本`;
+            if ((!curSpeakerZh || curSpeakerZh === '解析中...') && firstMeta.speakerZh) d.meta.speakerZh = String(firstMeta.speakerZh).trim();
+            if (!curChannel && firstMeta.channel) d.meta.channel = String(firstMeta.channel).trim();
+            if (!curChannelZh && firstMeta.channelZh) d.meta.channelZh = String(firstMeta.channelZh).trim();
+            if (!d.meta.speaker || d.meta.speaker === '解析中...') d.meta.speaker = d.meta.channel || 'Vbook';
+            d.meta.subtitle = '';
             delete d.meta.isDefaultGuide;
             delete d.meta._autoTitlePending;
           }
@@ -7261,6 +7821,7 @@ ${JSON.stringify(pass1)}`;
 
           let cursor = 0;
           let finished = 0;
+          let knownEndSec = Infinity;
 
           async function worker(workerId) {
             await new Promise(r => setTimeout(r, workerId * 350));
@@ -7269,6 +7830,14 @@ ${JSON.stringify(pass1)}`;
               if (pos >= indicesToRun.length) break;
               const idx = indicesToRun[pos];
               const sp = ytSpecs[idx];
+              if (sp.coreStart >= knownEndSec) {
+                ytStatusMap.set(idx, '超出片長');
+                ytErrMap.delete(idx);
+                finished++;
+                $('st-yt-progress').style.width = `${Math.round((finished / indicesToRun.length) * 100)}%`;
+                renderYtChunkGrid();
+                continue;
+              }
               ytStatusMap.set(idx, '進行中');
               renderYtChunkGrid();
 
@@ -7293,6 +7862,7 @@ ${JSON.stringify(pass1)}`;
                 appendYtLog(`[W${workerId + 1}·${keyLabel}] 第 ${idx + 1}/${ytSpecs.length} 塊 (${bridge.formatTime(sp.fetchStart)}~${bridge.formatTime(sp.fetchEnd)}) 完成`);
               } catch (err) {
                 if (err.isPastVideoEnd) {
+                  knownEndSec = Math.min(knownEndSec, sp.coreStart);
                   ytStatusMap.set(idx, '超出片長');
                   ytErrMap.delete(idx);
                   appendYtLog(`第 ${idx + 1} 塊超出影片實際結尾，已自動略過。`);
@@ -7324,6 +7894,7 @@ ${JSON.stringify(pass1)}`;
                     appendYtLog(`[W${workerId + 1}] 第 ${idx + 1} 塊拆半搶救成功！`);
                   } catch (subErr) {
                     if (subErr.isPastVideoEnd) {
+                      knownEndSec = Math.min(knownEndSec, sp.coreStart);
                       ytStatusMap.set(idx, '超出片長');
                       ytErrMap.delete(idx);
                     } else {
@@ -7370,36 +7941,76 @@ ${JSON.stringify(pass1)}`;
           }
         }
 
-        function detectYouTubeDurationSilent(ytId, timeoutMs = 7000) {
+        function detectYouTubeDurationViaIframe(ytId, timeoutMs = 6000) {
           return new Promise((resolve) => {
             const holderId = 'st-hidden-yt-probe';
             let holder = document.getElementById(holderId);
             if (holder) holder.remove();
             holder = document.createElement('div');
             holder.id = holderId;
-            holder.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:2px;height:2px;opacity:0.01;pointer-events:none;';
+            holder.style.cssText = 'position:fixed;left:-9999px;top:0;width:240px;height:135px;opacity:0.001;pointer-events:none;overflow:hidden;';
             holder.innerHTML = '<div id="st-hidden-yt-target"></div>';
             document.body.appendChild(holder);
 
             let settled = false;
             let p = null;
+            let pollTimer = null;
+            let readyWait = null;
             const finish = (dur) => {
               if (settled) return;
               settled = true;
               clearTimeout(timer);
+              clearInterval(pollTimer);
+              clearInterval(readyWait);
+              try { if (p && p.pauseVideo) p.pauseVideo(); } catch (_) {}
               try { if (p && p.destroy) p.destroy(); } catch (_) {}
-              holder.remove();
-              resolve(dur > 0 ? dur : null);
+              try { holder.remove(); } catch (_) {}
+              resolve(dur > 0 && isFinite(dur) ? dur : null);
             };
             const timer = setTimeout(() => finish(null), timeoutMs);
 
-            const runProbe = () => {
+            const checkDur = () => {
               try {
+                const dur = p && p.getDuration ? p.getDuration() : 0;
+                if (dur > 0 && isFinite(dur)) {
+                  finish(dur);
+                  return true;
+                }
+              } catch (_) {}
+              return false;
+            };
+
+            const runProbe = () => {
+              if (settled || p) return;
+              try {
+                const vars = { autoplay: 1, mute: 1, playsinline: 1, controls: 0, rel: 0 };
+                if (window.location.protocol.startsWith('http')) vars.origin = window.location.origin;
                 p = new YT.Player('st-hidden-yt-target', {
                   videoId: ytId,
-                  playerVars: { autoplay: 0 },
+                  width: '240',
+                  height: '135',
+                  playerVars: vars,
                   events: {
-                    onReady: () => finish(p.getDuration ? p.getDuration() : 0),
+                    onReady: () => {
+                      try {
+                        const ifr = p.getIframe && p.getIframe();
+                        if (ifr) ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+                        if (p.mute) p.mute();
+                      } catch (_) {}
+                      if (checkDur()) return;
+                      try { if (p.playVideo) p.playVideo(); } catch (_) {}
+                      let ticks = 0;
+                      pollTimer = setInterval(() => {
+                        ticks++;
+                        if (checkDur()) return;
+                        if (ticks === 6) {
+                          try { if (p.mute) p.mute(); if (p.playVideo) p.playVideo(); } catch (_) {}
+                        }
+                      }, 200);
+                    },
+                    onStateChange: () => {
+                      checkDur();
+                    },
                     onError: () => finish(null)
                   }
                 });
@@ -7416,6 +8027,12 @@ ${JSON.stringify(pass1)}`;
                 if (typeof prev === 'function') prev();
                 runProbe();
               };
+              readyWait = setInterval(() => {
+                if (window.YT && window.YT.Player) {
+                  clearInterval(readyWait);
+                  runProbe();
+                }
+              }, 120);
               if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
                 const s = document.createElement('script');
                 s.src = 'https://www.youtube.com/iframe_api';
@@ -7425,19 +8042,145 @@ ${JSON.stringify(pass1)}`;
           });
         }
 
+        async function probeGeminiOffset(ytId, sec, treatAny400AsPast = false) {
+          const keys = KeyPool.getKeys();
+          if (!keys.length) return null;
+          if (!modelsAutoFetched) await autoDiscoverModels(true).catch(() => {});
+          let activeModel = cachedModelList.find(m => /flash-lite/i.test(m) && !deadModels.has(m))
+            || cachedModelList.find(m => /flash/i.test(m) && !deadModels.has(m))
+            || $('st-gemini-model').value;
+
+          const parts = [
+            {
+              fileData: { fileUri: `https://www.youtube.com/watch?v=${ytId}` },
+              videoMetadata: {
+                startOffset: `${sec}s`,
+                endOffset: `${sec + 2}s`,
+                fps: 0.1
+              }
+            },
+            { text: 'OK' }
+          ];
+
+          for (let attempt = 0; attempt < Math.max(keys.length, 3); attempt++) {
+            if (ytPipeStop) return null;
+            const apiKey = await KeyPool.pickNextKey();
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 15000);
+            try {
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                signal: ctrl.signal,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ role: 'user', parts }],
+                  generationConfig: { temperature: 0, maxOutputTokens: 4 }
+                })
+              });
+              clearTimeout(timer);
+              if (res.ok) return true;
+              if (res.status === 400) {
+                const errText = await res.text();
+                if (/fps|videoMetadata/i.test(errText) && parts[0].videoMetadata.fps !== undefined) {
+                  delete parts[0].videoMetadata.fps;
+                  continue;
+                }
+                if (treatAny400AsPast || /offset|duration|exceed|out of range|past|longer than|beyond/i.test(errText)) {
+                  return false;
+                }
+                return { ambiguous400: true };
+              }
+              if (res.status === 429) {
+                KeyPool.markCooldown(apiKey, 45);
+                continue;
+              }
+              if (res.status === 404 || res.status === 503 || res.status >= 500) {
+                if (res.status === 404) deadModels.add(activeModel);
+                else overloadedModels.set(activeModel, Date.now() + 180000);
+                const nextM = pickNextFallbackModel(activeModel);
+                if (nextM) { activeModel = nextM; continue; }
+              }
+              return null;
+            } catch (_) {
+              clearTimeout(timer);
+            }
+          }
+          return null;
+        }
+
+        async function detectYouTubeDurationViaGeminiProbe(ytId) {
+          if (!KeyPool.getKeys().length) return null;
+          let allowAny400 = false;
+          let p1800 = await probeGeminiOffset(ytId, 1800, false);
+          if (p1800 && typeof p1800 === 'object' && p1800.ambiguous400) {
+            const p5 = await probeGeminiOffset(ytId, 5, false);
+            if (p5 === true) {
+              allowAny400 = true;
+              p1800 = false;
+            } else {
+              return null;
+            }
+          }
+          if (p1800 === null) return null;
+
+          let lo = 30;
+          let hi = 1800;
+          if (p1800 === true) {
+            lo = 1800;
+            const steps = [3600, 7200, 14400];
+            hi = 14400;
+            for (const stepSec of steps) {
+              const ok = await probeGeminiOffset(ytId, stepSec, allowAny400);
+              if (ok === true) {
+                lo = stepSec;
+              } else if (ok === false) {
+                hi = stepSec;
+                break;
+              } else {
+                hi = stepSec;
+                break;
+              }
+            }
+          }
+
+          for (let iter = 0; iter < 5 && (hi - lo) > 180 && hi > 240; iter++) {
+            const mid = Math.round((lo + hi) / 2);
+            const ok = await probeGeminiOffset(ytId, mid, allowAny400);
+            if (ok === true) lo = mid;
+            else if (ok === false) hi = mid;
+            else break;
+          }
+          return Math.max(60, Math.ceil(hi / 60) * 60);
+        }
+
+        async function detectYouTubeDurationSilent(ytId, timeoutMs = 6000) {
+          if (window.location.protocol.startsWith('http')) {
+            const iframeDur = await detectYouTubeDurationViaIframe(ytId, timeoutMs);
+            if (iframeDur && iframeDur > 0) return iframeDur;
+          }
+          const geminiDur = await detectYouTubeDurationViaGeminiProbe(ytId);
+          if (geminiDur && geminiDur > 0) return geminiDur;
+          if (!window.location.protocol.startsWith('http')) {
+            const iframeFallback = await detectYouTubeDurationViaIframe(ytId, 4000);
+            if (iframeFallback && iframeFallback > 0) return iframeFallback;
+          }
+          return null;
+        }
+
         async function detectYouTubeDuration() {
           const url = ($('st-video-url').value || bridge.getData().meta?.videoUrl || '').trim();
           const ytId = bridge.extractYouTubeId(url);
           if (!ytId) return alert('請先填入有效的 YouTube 網址。');
-          $('st-yt-status').textContent = '正在偵測片長...';
-          const dur = await detectYouTubeDurationSilent(ytId, 7500);
+          $('st-yt-status').textContent = '正在機械偵測片長...';
+          const dur = await detectYouTubeDurationSilent(ytId, 6000);
           if (dur && dur > 0) {
             const mins = Math.ceil(dur / 60);
             $('st-yt-duration-min').value = mins;
             $('st-yt-status').textContent = `偵測完成：約 ${bridge.formatTime(dur)}（${mins} 分鐘）`;
             appendYtLog(`已自動偵測影片總長：${bridge.formatTime(dur)}（設定為 ${mins} 分鐘）`);
           } else {
-            $('st-yt-status').textContent = '無法背景讀取片長，請手動輸入分鐘數';
+            $('st-yt-status').textContent = '未取得明確片長（執行時將自動切塊至片尾止）';
           }
         }
 
@@ -7951,8 +8694,11 @@ ${JSON.stringify(sentPayload)}`;
           const fresh = {
             meta: {
               title: '解析準備中...',
-              subtitle: '正在由 AI 解析影片資訊與雙語內容',
+              subtitle: '',
               speaker: '解析中...',
+              speakerZh: '',
+              channel: '',
+              channelZh: '',
               videoUrl: newUrl,
               isDefaultGuide: false,
               _autoTitlePending: true
@@ -8021,23 +8767,19 @@ ${JSON.stringify(sentPayload)}`;
 
           try {
             setAutopilotStep(1);
-            $('st-yt-status').textContent = `[1/5] 偵測影片總長與資訊${isDeep ? '（深度生成模式）' : ''}...`;
+            $('st-yt-status').textContent = `[1/5] 機械偵測影片總長與資訊${isDeep ? '（深度生成模式）' : ''}...`;
             if (window.__SIMPLE_PRESET_MINS__ > 0) {
               $('st-yt-duration-min').value = window.__SIMPLE_PRESET_MINS__;
               appendYtLog(`[1/5] 使用指定片長：${window.__SIMPLE_PRESET_MINS__} 分鐘`);
             } else {
-              const dur = await detectYouTubeDurationSilent(ytId, 7500);
+              const dur = await detectYouTubeDurationSilent(ytId, 6000);
               if (dur && dur > 0) {
                 const mins = Math.ceil(dur / 60);
                 $('st-yt-duration-min').value = mins;
-                appendYtLog(`[1/5] 自動偵測片長：${bridge.formatTime(dur)}（${mins} 分鐘）`);
+                appendYtLog(`[1/5] 機械自動偵測片長：約 ${bridge.formatTime(dur)}（${mins} 分鐘）`);
               } else {
-                const manualMin = prompt('背景無法自動讀取該影片總長，請輸入影片大約分鐘數（超過片尾的區塊會自動略過）：', $('st-yt-duration-min').value || '60');
-                if (manualMin === null) {
-                  $('st-yt-status').textContent = '已取消全自動任務';
-                  return;
-                }
-                $('st-yt-duration-min').value = Math.max(1, parseInt(manualMin, 10) || 60);
+                $('st-yt-duration-min').value = 120;
+                appendYtLog('[1/5] 採動態邊界自動偵測（執行至實際片尾後自動收尾）');
               }
             }
 
@@ -8047,7 +8789,7 @@ ${JSON.stringify(sentPayload)}`;
                 const oData = await oRes.json();
                 const dNow = bridge.getData();
                 if (oData.title) dNow.meta.title = oData.title;
-                if (oData.author_name) dNow.meta.speaker = oData.author_name;
+                if (oData.author_name) dNow.meta.channel = oData.author_name;
                 commitData(dNow);
               }
             } catch (_) {}
@@ -8916,7 +9658,7 @@ ${sample}`;
           simpleRunning = true;
           window.__SIMPLE_FLOW_ACTIVE__ = true;
           window.__SUPPRESS_AUTO_CLOUD__ = true;
-          window.__SIMPLE_PRESET_MINS__ = parseInt($('sg-mins').value || '0', 10) || 0;
+          window.__SIMPLE_PRESET_MINS__ = 0;
 
           $('st-video-url').value = url;
           if ($('st-deep-mode')) $('st-deep-mode').checked = Boolean($('sg-deep')?.checked);
@@ -9025,8 +9767,9 @@ ${sample}`;
             $('sg-progress-bar').style.width = '100%';
             const sentTotal = (finalD.chapters || []).reduce((acc, c) => acc + c.paragraphs.reduce((a, p) => a + p.sentences.length, 0), 0);
             $('sg-done-summary').innerHTML = `
-              <div>• 標題：<strong>${bridge.escapeHtml(finalD.meta?.title || '未命名影片')}</strong></div>
-              <div>• 講者／領域：<strong>${bridge.escapeHtml(finalD.meta?.speaker || '未知')}</strong></div>
+              <div>• 主題名稱：<strong>${bridge.escapeHtml(finalD.meta?.title || '未命名 Vbook')}</strong></div>
+              <div>• 講者標籤：<strong>${bridge.escapeHtml(bridge.formatSpeakerDisplay(finalD.meta) || '未知')}</strong></div>
+              <div>• 頻道標籤：<strong>${bridge.escapeHtml(bridge.formatChannelDisplay(finalD.meta) || '未知')}</strong></div>
               <div>• 雙語講稿：<strong>${sentTotal}</strong> 句（${(finalD.chapters || []).length} 章）</div>
               <div>• 編註卡片：<strong>${(finalD.terms || []).length}</strong> 個專有名詞 ／ <strong>${(finalD.insights || []).length}</strong> 則素養解說</div>
               <div>• 精選投影片：<strong>${(finalD.images || []).length}</strong> 張（已自動過濾無實質圖文畫面）</div>
@@ -9046,11 +9789,409 @@ ${sample}`;
         });
       }
 
+      function initRescanTagsStudio() {
+        const modal = $('rescan-tags-modal');
+        if (!modal) return;
+        let stopRescan = false;
+        let runningRescan = false;
+
+        function renderRescanList() {
+          const listEl = $('rt-list');
+          if (!listEl) return;
+          const items = bridge.cloud?.items || [];
+          if (!items.length) {
+            listEl.innerHTML = '<div style="font-size:12.5px; color:var(--text-muted); padding:10px;">目前雲端書庫沒有影片。</div>';
+            return;
+          }
+          listEl.innerHTML = items.map(it => {
+            const u = bridge.unpackLibraryMeta(it);
+            const desc = u.needsScan
+              ? `<span style="color:var(--accent-red);">待補標</span>（講者：${bridge.escapeHtml(u.speakerLabel || '無')} ｜ 頻道：${bridge.escapeHtml(u.channelLabel || '無')}）`
+              : `<span style="color:var(--accent);">已標記</span>：${bridge.escapeHtml(u.speakerLabel || '無')} ｜ ${bridge.escapeHtml(u.channelLabel || '無')}`;
+            return `
+              <label data-rt-row="${bridge.escapeHtml(it.video_id)}" style="display:flex; align-items:flex-start; gap:8px; padding:6px 8px; border:1px solid var(--border); background:var(--bg); border-radius:2px; cursor:pointer; font-size:12px;">
+                <input type="checkbox" class="rt-chk" value="${bridge.escapeHtml(it.video_id)}" ${u.needsScan ? 'checked' : ''} style="margin-top:3px;" />
+                <span style="flex:1; min-width:0;">
+                  <strong style="display:block; margin-bottom:2px;">${bridge.escapeHtml(it.title || it.video_id)}</strong>
+                  <span class="rt-row-desc" style="color:var(--text-muted);">${desc}</span>
+                </span>
+              </label>
+            `;
+          }).join('');
+        }
+
+        $('lib-rescan-tags-btn')?.addEventListener('click', async () => {
+          modal.classList.remove('hidden');
+          if (!bridge.cloud?.items?.length && bridge.cloud?.getConfig().url) {
+            $('rt-status').textContent = '正在載入雲端書庫清單...';
+            await bridge.cloud.fetchIndex().catch(() => {});
+          }
+          $('rt-status').textContent = '請勾選要補標或重掃的讀本後按下開始';
+          renderRescanList();
+        });
+        $('rt-close-btn')?.addEventListener('click', () => {
+          if (!runningRescan) modal.classList.add('hidden');
+        });
+        $('rt-select-all-btn')?.addEventListener('click', () => {
+          modal.querySelectorAll('.rt-chk').forEach(c => { c.checked = true; });
+        });
+        $('rt-select-missing-btn')?.addEventListener('click', () => {
+          const items = bridge.cloud?.items || [];
+          modal.querySelectorAll('.rt-chk').forEach(c => {
+            const it = items.find(x => x.video_id === c.value);
+            c.checked = it ? bridge.unpackLibraryMeta(it).needsScan : false;
+          });
+        });
+        $('rt-stop-btn')?.addEventListener('click', () => {
+          stopRescan = true;
+          $('rt-status').textContent = '正在停止重掃排程...';
+        });
+
+        $('rt-start-btn')?.addEventListener('click', async () => {
+          if (runningRescan) return;
+          const keys = KeyPool.getKeys();
+          if (!keys.length) {
+            alert('請先設定 Gemini API Key！將帶您前往「編製工作室 ➔ 3. Gemini API」設定。');
+            modal.classList.add('hidden');
+            $('open-studio-btn')?.click();
+            document.querySelector('[data-tab="tab-gemini"]')?.click();
+            return;
+          }
+          const checkedIds = Array.from(modal.querySelectorAll('.rt-chk:checked')).map(c => c.value);
+          if (!checkedIds.length) return alert('請至少勾選一部影片！');
+
+          runningRescan = true;
+          stopRescan = false;
+          $('rt-start-btn').disabled = true;
+          const model = $('st-gemini-model').value;
+          const curOpenData = bridge.getData();
+
+          try {
+            for (let i = 0; i < checkedIds.length; i++) {
+              if (stopRescan) break;
+              const vid = checkedIds[i];
+              const rowEl = modal.querySelector(`[data-rt-row="${CSS.escape(vid)}"] .rt-row-desc`);
+              $('rt-progress').style.width = `${Math.round(((i + 0.3) / checkedIds.length) * 100)}%`;
+              $('rt-status').textContent = `正在重掃 (${i + 1}/${checkedIds.length})：${vid}...`;
+              if (rowEl) rowEl.innerHTML = '<span style="color:var(--insight-color);">讀取與偵測中...</span>';
+
+              try {
+                const loaded = await bridge.cloud.callGas({ action: 'load', videoId: vid });
+                const docData = loaded.data;
+                if (!docData || !docData.meta) throw new Error('無法讀取讀本內容');
+
+                let oTitle = '';
+                let oChannel = '';
+                const ytId = bridge.extractYouTubeId(docData.meta.videoUrl || '');
+                if (ytId) {
+                  try {
+                    const oRes = await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + ytId)}`);
+                    if (oRes.ok) {
+                      const oData = await oRes.json();
+                      oTitle = String(oData.title || '').trim();
+                      oChannel = String(oData.author_name || '').trim();
+                    }
+                  } catch (_) {}
+                }
+
+                const sampleSents = [];
+                for (const ch of (docData.chapters || [])) {
+                  for (const p of (ch.paragraphs || [])) {
+                    for (const s of (p.sentences || [])) {
+                      sampleSents.push({ en: s.en, zh: s.zh });
+                      if (sampleSents.length >= 14) break;
+                    }
+                    if (sampleSents.length >= 14) break;
+                  }
+                  if (sampleSents.length >= 14) break;
+                }
+
+                const prompt = `請根據以下講座資料與開頭講稿，精準判斷「講者原名」、「講者的台灣中文通俗稱呼」、「頻道原名」以及「頻道中文翻譯」：
+- 讀本標題：${docData.meta.title || ''}
+- YouTube 原標題：${oTitle || '（無）'}
+- YouTube 頻道名稱（oEmbed）：${oChannel || '（無）'}
+- 既有講者欄位：${docData.meta.speaker || '（無）'}
+- 既有頻道欄位：${docData.meta.channel || '（無）'}
+- 開頭講稿片段：${JSON.stringify(sampleSents)}
+
+【規則】
+1. "speaker"：主要講者的英文或原名（不含 Prof./Dr. 頭銜與領域，例如 "Carlo Rovelli"、"Richard Feynman"）。
+2. "speakerZh"：此人在台灣最常見、通俗的繁體中文譯名／稱呼（例如 "Carlo Rovelli" -> "卡洛·羅威利"、"Sabine Hossenfelder" -> "薩賓·霍森菲爾德"）。
+3. "channel"：發布此影片的頻道或節目原名（若上方 YouTube 頻道名稱明確，優先採用該名稱，例如 "TED"、"The Royal Institution"、"Veritasium"）。
+4. "channelZh"：該頻道的台灣繁體中文翻譯或通俗稱呼（例如 "The Royal Institution" -> "英國皇家學會"、"Veritasium" -> "真理元素"；若全球通用縮寫如 "TED" 或原名已為中文則填原名）。
+嚴格只回傳 JSON：
+{ "speaker": "...", "speakerZh": "...", "channel": "...", "channelZh": "..." }`;
+
+                const { data: res } = await callGeminiRotated(model, [{ text: prompt }], true, 45000);
+                const finalSp = String(res.speaker || docData.meta.speaker || oChannel || 'Vbook').trim();
+                const finalSpZh = String(res.speakerZh || docData.meta.speakerZh || '').trim();
+                const finalCh = String(oChannel || res.channel || docData.meta.channel || '').trim();
+                const finalChZh = String(res.channelZh || docData.meta.channelZh || '').trim();
+
+                docData.meta = {
+                  ...docData.meta,
+                  _cloudVideoId: vid,
+                  speaker: finalSp,
+                  speakerZh: finalSpZh,
+                  channel: finalCh,
+                  channelZh: finalChZh,
+                  subtitle: ''
+                };
+                await bridge.cloud.saveProjectObjectToCloud(docData);
+
+                if (curOpenData?.meta?._cloudVideoId === vid) {
+                  curOpenData.meta = { ...docData.meta };
+                  bridge.setData(curOpenData);
+                  refreshStudioViews();
+                }
+                const listItem = bridge.cloud.items.find(x => x.video_id === vid);
+                if (listItem) {
+                  listItem.speaker = bridge.packSpeakerSummary(docData.meta);
+                  listItem.speaker_zh = finalSpZh;
+                  listItem.channel = finalCh;
+                  listItem.channel_zh = finalChZh;
+                }
+                if (rowEl) {
+                  rowEl.innerHTML = `<span style="color:var(--accent);">完成：${bridge.escapeHtml(bridge.formatSpeakerDisplay(docData.meta))} ｜ ${bridge.escapeHtml(bridge.formatChannelDisplay(docData.meta) || '無頻道')}</span>`;
+                }
+              } catch (itemErr) {
+                if (rowEl) rowEl.innerHTML = `<span style="color:var(--accent-red);">失敗：${bridge.escapeHtml(itemErr.message)}</span>`;
+              }
+              $('rt-progress').style.width = `${Math.round(((i + 1) / checkedIds.length) * 100)}%`;
+            }
+
+            await bridge.cloud.fetchIndex().catch(() => {});
+            $('rt-status').textContent = stopRescan ? '已中止補標排程' : `補標完成（共處理 ${checkedIds.length} 筆）`;
+          } finally {
+            runningRescan = false;
+            $('rt-start-btn').disabled = false;
+          }
+        });
+      }
+
+      function initUnifySpeakersStudio() {
+        const modal = $('unify-names-modal');
+        if (!modal) return;
+        let currentGroups = [];
+        let speakerToVideoIds = new Map();
+        let running = false;
+
+        async function runSpeakerUnifyCheck() {
+          if (running) return;
+          const keys = KeyPool.getKeys();
+          if (!keys.length) {
+            alert('請先設定 Gemini API Key！將帶您前往「工作室 ➔ 3. Gemini API」設定。');
+            modal.classList.add('hidden');
+            $('open-studio-btn')?.click();
+            document.querySelector('[data-tab="tab-gemini"]')?.click();
+            return;
+          }
+
+          running = true;
+          $('un-scan-btn').disabled = true;
+          $('un-apply-btn').disabled = true;
+          $('un-progress').style.width = '15%';
+          $('un-list').innerHTML = '';
+
+          try {
+            if (!bridge.cloud?.items?.length && bridge.cloud?.getConfig().url) {
+              $('un-status').textContent = '正在讀取書庫清單...';
+              await bridge.cloud.fetchIndex().catch(() => {});
+            }
+            const items = bridge.cloud?.items || [];
+            speakerToVideoIds = new Map();
+            const entries = [];
+
+            for (const it of items) {
+              const u = bridge.unpackLibraryMeta(it);
+              const lbl = u.speakerLabel;
+              if (!lbl) continue;
+              if (!speakerToVideoIds.has(lbl)) {
+                speakerToVideoIds.set(lbl, []);
+                entries.push({
+                  label: lbl,
+                  speakerOrig: u.speakerOrig,
+                  speakerZh: u.speakerZh,
+                  count: 0
+                });
+              }
+              speakerToVideoIds.get(lbl).push(it.video_id);
+            }
+            entries.forEach(e => { e.count = speakerToVideoIds.get(e.label).length; });
+
+            if (!entries.length) {
+              $('un-status').textContent = '目前書庫尚無講者資料可供檢查。';
+              $('un-progress').style.width = '100%';
+              return;
+            }
+
+            $('un-status').textContent = `正在整體比對全書庫共 ${entries.length} 個講者名稱...`;
+            $('un-progress').style.width = '45%';
+
+            const model = $('st-gemini-model').value;
+            const prompt = `以下是整個 Vbook 書庫目前所有的講者標籤清單（共 ${entries.length} 個不重複標籤）。
+請整體比對，找出「其實是同一位講者但寫法不同、譯名不同、含多餘頭銜/領域後綴、或缺少中文/原名」需要統一標準化的群組。
+
+【嚴格規則】
+1. 絕對不可將不同人合併在一起！只有確定是同一人（或同一名稱有多餘後綴如「· 理論物理」／「Prof.」）才列入合併群組。
+2. 每個群組請給出最標準的：
+   - "canonicalSpeaker"：標準英文或原名（不含頭銜與領域說明，例如 "Carlo Rovelli"）
+   - "canonicalSpeakerZh"：台灣最通用繁體中文稱呼（例如 "卡洛·羅威利"）
+   - "variants"：必須一模一樣照抄下方輸入清單中的 "label" 字串陣列（包含至少 1 個以上需要被改寫為上述標準名稱的既有標籤）
+   - "reason"：簡述合併或標準化原因
+3. 若所有講者皆已標準且無重複分歧，請回傳 { "groups": [] }。
+嚴格只回傳 JSON：
+{
+  "groups": [
+    {
+      "canonicalSpeaker": "Carlo Rovelli",
+      "canonicalSpeakerZh": "卡洛·羅威利",
+      "reason": "相同講者的不同翻譯與格式寫法",
+      "variants": ["Carlo Rovelli", "卡洛羅威利 (Carlo Rovelli)"]
+    }
+  ]
+}
+
+講者清單：
+${JSON.stringify(entries)}`;
+
+            const { data: res } = await callGeminiRotated(model, [{ text: prompt }], true, 60000);
+            const rawGroups = Array.isArray(res.groups) ? res.groups : [];
+            currentGroups = rawGroups.map((g, idx) => {
+              const validVars = (g.variants || []).filter(v => speakerToVideoIds.has(v));
+              return {
+                idx,
+                canonicalSpeaker: String(g.canonicalSpeaker || '').trim(),
+                canonicalSpeakerZh: String(g.canonicalSpeakerZh || '').trim(),
+                reason: String(g.reason || '').trim(),
+                variants: validVars
+              };
+            }).filter(g => g.variants.length > 0 && (g.canonicalSpeaker || g.canonicalSpeakerZh));
+
+            $('un-progress').style.width = '100%';
+            if (!currentGroups.length) {
+              $('un-status').textContent = `檢查完成：全書庫共 ${entries.length} 位講者，名稱皆已一致無須合併！`;
+              $('un-list').innerHTML = '<div style="font-size:13px; color:var(--accent); padding:12px;">全部講者名稱已經一致，沒有發現同人不同名的分歧項目。</div>';
+              return;
+            }
+
+            $('un-status').textContent = `發現 ${currentGroups.length} 組可統一之講者名稱，請確認目標名稱後套用：`;
+            $('un-apply-btn').disabled = false;
+
+            $('un-list').innerHTML = currentGroups.map(g => {
+              const varBadges = g.variants.map(v => {
+                const cnt = (speakerToVideoIds.get(v) || []).length;
+                return `<span style="display:inline-block; padding:2px 7px; margin:2px 4px 2px 0; border:1px solid var(--border); background:var(--bg-callout); border-radius:2px; font-size:11.5px;">${bridge.escapeHtml(v)} (${cnt}部)</span>`;
+              }).join('');
+              return `
+                <div class="studio-box" style="margin:0; padding:10px 12px; background:var(--bg);" data-un-group="${g.idx}">
+                  <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; cursor:pointer; margin-bottom:6px;">
+                    <input type="checkbox" class="un-chk" data-un-chk="${g.idx}" checked />
+                    <span>統一群組 #${g.idx + 1}</span>
+                    <span style="font-weight:400; font-size:11.5px; color:var(--text-muted);">— ${bridge.escapeHtml(g.reason)}</span>
+                  </label>
+                  <div style="margin-bottom:8px;">${varBadges}</div>
+                  <div class="form-grid" style="margin:0; gap:8px;">
+                    <div>
+                      <label class="field-label" style="font-size:11px;">統一後講者原名</label>
+                      <input class="field-input" data-un-sp="${g.idx}" value="${bridge.escapeHtml(g.canonicalSpeaker)}" />
+                    </div>
+                    <div>
+                      <label class="field-label" style="font-size:11px;">統一後講者中文稱呼</label>
+                      <input class="field-input" data-un-spzh="${g.idx}" value="${bridge.escapeHtml(g.canonicalSpeakerZh)}" />
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          } catch (err) {
+            $('un-status').textContent = `檢查失敗：${err.message}`;
+          } finally {
+            running = false;
+            $('un-scan-btn').disabled = false;
+          }
+        }
+
+        $('lib-unify-names-btn')?.addEventListener('click', () => {
+          modal.classList.remove('hidden');
+          runSpeakerUnifyCheck();
+        });
+        $('un-close-btn')?.addEventListener('click', () => {
+          if (!running) modal.classList.add('hidden');
+        });
+        $('un-scan-btn')?.addEventListener('click', runSpeakerUnifyCheck);
+
+        $('un-apply-btn')?.addEventListener('click', async () => {
+          if (running) return;
+          const tasks = [];
+          modal.querySelectorAll('.un-chk:checked').forEach(chk => {
+            const idx = parseInt(chk.dataset.unChk, 10);
+            const g = currentGroups.find(x => x.idx === idx);
+            if (!g) return;
+            const targetSp = (modal.querySelector(`[data-un-sp="${idx}"]`)?.value || '').trim();
+            const targetSpZh = (modal.querySelector(`[data-un-spzh="${idx}"]`)?.value || '').trim();
+            if (!targetSp && !targetSpZh) return;
+            for (const v of g.variants) {
+              for (const vid of (speakerToVideoIds.get(v) || [])) {
+                tasks.push({ vid, targetSp, targetSpZh });
+              }
+            }
+          });
+          if (!tasks.length) return alert('請至少勾選一組要統一的講者！');
+
+          running = true;
+          $('un-apply-btn').disabled = true;
+          $('un-scan-btn').disabled = true;
+          const curOpenData = bridge.getData();
+
+          try {
+            for (let i = 0; i < tasks.length; i++) {
+              const { vid, targetSp, targetSpZh } = tasks[i];
+              $('un-progress').style.width = `${Math.round(((i + 0.3) / tasks.length) * 100)}%`;
+              $('un-status').textContent = `正在統一寫回雲端 (${i + 1}/${tasks.length})...`;
+
+              const loaded = await bridge.cloud.callGas({ action: 'load', videoId: vid });
+              if (!loaded.data) continue;
+              const docData = loaded.data;
+              docData.meta = {
+                ...(docData.meta || {}),
+                _cloudVideoId: vid,
+                speaker: targetSp,
+                speakerZh: targetSpZh,
+                subtitle: ''
+              };
+              await bridge.cloud.saveProjectObjectToCloud(docData);
+
+              if (curOpenData?.meta?._cloudVideoId === vid) {
+                curOpenData.meta = { ...docData.meta };
+                bridge.setData(curOpenData);
+                refreshStudioViews();
+              }
+              $('un-progress').style.width = `${Math.round(((i + 1) / tasks.length) * 100)}%`;
+            }
+
+            await bridge.cloud.fetchIndex().catch(() => {});
+            $('un-status').textContent = `講者名稱統一完成（已更新 ${tasks.length} 部 Vbook）`;
+            alert(`講者名稱統一完成！已更新 ${tasks.length} 部 Vbook 的雲端資料。`);
+            modal.classList.add('hidden');
+          } catch (err) {
+            $('un-status').textContent = `寫回失敗：${err.message}`;
+            alert('寫回失敗：' + err.message);
+          } finally {
+            running = false;
+            $('un-apply-btn').disabled = false;
+            $('un-scan-btn').disabled = false;
+          }
+        });
+      }
+
       initStudio();
       initParallelYtAndQualityAndCandidates();
       initCloudSyncStudio();
       initGitHubActionsSlidePipeline();
       initSimpleGenModal();
+      initRescanTagsStudio();
+      initUnifySpeakersStudio();
     })();
   </script>
 </body>
