@@ -5741,8 +5741,10 @@
         $('qs-top-btn')?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
         $('qs-bottom-btn')?.addEventListener('click', () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }));
 
+        let prevAutoTimer = null;
         $('theater-prev-sent-btn')?.addEventListener('click', () => {
           if (!allSentences.length) return;
+          clearTimeout(prevAutoTimer);
           let idx = allSentences.findIndex(s => s.id === activePlayingSentenceId);
           if (idx === -1) {
             const curT = getPlayerTime();
@@ -5751,8 +5753,12 @@
               else break;
             }
           }
-          const prevIdx = idx > 0 ? idx - 1 : 0;
-          jumpToSentenceInPlayer(allSentences[prevIdx], 'prev');
+          const firstIdx = idx > 0 ? idx - 1 : 0;
+          const secondIdx = firstIdx > 0 ? firstIdx - 1 : 0;
+          jumpToSentenceInPlayer(allSentences[firstIdx], 'prev');
+          prevAutoTimer = setTimeout(() => {
+            jumpToSentenceInPlayer(allSentences[secondIdx], 'prev');
+          }, 180);
         });
         $('theater-next-sent-btn')?.addEventListener('click', () => {
           if (!allSentences.length) return;
