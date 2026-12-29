@@ -1843,9 +1843,6 @@
       background: #12141a;
       border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     }
-    .float-video-card.theater-mode .theater-hud-stack:not(:has(> :not(.hidden))) {
-      display: none;
-    }
     .float-video-card.theater-mode .video-player-inner {
       position: relative;
       flex: 1;
@@ -1933,10 +1930,19 @@
       margin-bottom: 2px;
     }
     .theater-note-hud {
-      pointer-events: auto;
-      width: 100%;
+      display: none;
+    }
+    .float-video-card.theater-mode .theater-note-hud {
+      display: block;
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
       max-width: 920px;
-      background: rgba(16, 18, 22, 0.88);
+      z-index: 22;
+      pointer-events: auto;
+      background: rgba(16, 18, 22, 0.86);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       color: #f4f4f5;
@@ -2850,15 +2856,15 @@
       </div>
 
       <div class="video-stage-box" id="video-stage-box">
-        <div class="theater-hud-stack" id="theater-hud-stack">
+        <div class="theater-hud-stack hidden" id="theater-hud-stack">
           <div class="theater-slide-hud hidden" id="theater-slide-hud"></div>
-          <div class="theater-note-hud hidden" id="theater-note-hud">
-            <div class="theater-note-text" id="theater-note-text"></div>
-          </div>
         </div>
         <div class="video-player-inner" id="video-player-inner">
           <div class="video-frame-wrap" id="yt-player-mount"></div>
           <div class="theater-video-pins" id="theater-video-pins"></div>
+          <div class="theater-note-hud hidden" id="theater-note-hud">
+            <div class="theater-note-text" id="theater-note-text"></div>
+          </div>
         </div>
       </div>
 
@@ -3682,6 +3688,10 @@
           <strong style="font-size:13.5px; color:var(--text);">5. 補標影片時長（寫回雲端首頁顯示）</strong>
           <span style="font-size:11.5px; color:var(--text-muted); white-space:normal;">自動讀取每部 Vbook 之 YouTube 或講稿總時長，寫回 Google 雲端並在首頁右下角顯示。</span>
         </button>
+        <button type="button" class="ctrl-btn" id="bt-open-order-btn" style="height:auto; padding:12px 14px; justify-content:flex-start; text-align:left; flex-direction:column; align-items:flex-start; gap:3px;">
+          <strong style="font-size:13.5px; color:var(--text);">6. 調整生成順序／做成時間（鎖定雲端排序）</strong>
+          <span style="font-size:11.5px; color:var(--text-muted); white-space:normal;">手動調整各 Vbook 做成文本的先後順序或日期時間並寫回雲端，從此固定不再變動。</span>
+        </button>
       </div>
     </div>
   </div>
@@ -3749,6 +3759,27 @@
       <div class="progress-bar-wrap" style="margin:6px 0;"><div class="progress-bar-fill" id="fd-progress"></div></div>
       <div class="mono" id="fd-status" style="font-size:11.5px; color:var(--accent); margin-bottom:8px;">待命中</div>
       <div id="fd-list" style="flex:1; overflow-y:auto; border:1px solid var(--border); border-radius:2px; padding:8px; background:var(--bg-elevated); display:flex; flex-direction:column; gap:6px; min-height:180px;"></div>
+    </div>
+  </div>
+
+  <!-- 道 6: Manual Reorder / Creation Timestamp Editor (Studio Only) -->
+  <div class="modal-backdrop hidden" id="reorder-vbooks-modal" data-studio-only="true">
+    <div class="simple-gen-dialog" style="max-width:740px; max-height:90vh; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:16px;">調整 Vbook 做成順序與時間（寫回雲端固定）</strong>
+        <button type="button" class="note-close-btn" id="ro-close-btn">關閉</button>
+      </div>
+      <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px; line-height:1.6;">
+        首頁「ALL VBOOKS（新 → 舊）」依此處的做成時間排列，與閱讀打卡或編輯無關。可用 <strong>置頂 / ▲ / ▼</strong> 調整順序或修改日期，再按下儲存寫回雲端鎖定。
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" class="ctrl-btn" id="ro-reverse-btn">整體反轉目前順序</button>
+        <button type="button" class="ctrl-btn primary" id="ro-save-btn" style="margin-left:auto;">儲存順序並寫回雲端</button>
+        <button type="button" class="ctrl-btn" id="ro-stop-btn" style="color:var(--accent-red);">停止</button>
+      </div>
+      <div class="progress-bar-wrap" style="margin:6px 0;"><div class="progress-bar-fill" id="ro-progress"></div></div>
+      <div class="mono" id="ro-status" style="font-size:11.5px; color:var(--accent); margin-bottom:8px;">待命中</div>
+      <div id="ro-list" style="flex:1; overflow-y:auto; border:1px solid var(--border); border-radius:2px; padding:8px; background:var(--bg-elevated); display:flex; flex-direction:column; gap:6px; min-height:200px;"></div>
     </div>
   </div>
 
@@ -3943,6 +3974,7 @@
       let lastTheaterSlideId = null;
       let theaterSlideDismissedId = null;
       let seekGuardUntil = 0;
+      let seekMinHoldUntil = 0;
       let seekGuardTargetTime = 0;
 
       const $ = (id) => document.getElementById(id);
@@ -4916,6 +4948,7 @@
         clearTimeout(theaterSlideTimer);
         theaterSlideTimer = null;
         $('theater-slide-hud')?.classList.add('hidden');
+        $('theater-hud-stack')?.classList.add('hidden');
         if ($('theater-video-pins')) $('theater-video-pins').innerHTML = '';
       }
 
@@ -5005,6 +5038,7 @@
                 <div class="theater-slide-hud-cols">${colsHtml}</div>
               `;
               slideHud.classList.remove('hidden');
+              $('theater-hud-stack')?.classList.remove('hidden');
               clearTimeout(theaterSlideTimer);
               theaterSlideTimer = setTimeout(() => {
                 theaterSlideDismissedId = slideId;
@@ -5250,28 +5284,42 @@
         }
       }
 
-      function jumpToSentenceInPlayer(targetSent) {
+      function jumpToSentenceInPlayer(targetSent, direction = '') {
         if (!targetSent) return;
-        seekGuardUntil = Date.now() + 1800;
-        seekGuardTargetTime = targetSent.start;
+        const targetIdx = allSentences.findIndex(s => s.id === targetSent.id);
+        const nextS = (targetIdx >= 0 && targetIdx + 1 < allSentences.length) ? allSentences[targetIdx + 1] : null;
+        let seekSec = Number(targetSent.start) || 0;
+        if (direction === 'prev' && nextS && (nextS.start - seekSec) < 2.5) {
+          seekSec = Math.max(0, seekSec - 0.35);
+        }
+        const now = Date.now();
+        seekMinHoldUntil = now + 950;
+        seekGuardUntil = now + 2600;
+        seekGuardTargetTime = seekSec;
+
         if (activePlayingSentenceId && activePlayingSentenceId !== targetSent.id) {
           document.querySelectorAll(`[data-sent-id="${activePlayingSentenceId}"].is-playing`).forEach(el => el.classList.remove('is-playing'));
         }
         activePlayingSentenceId = targetSent.id;
         document.querySelectorAll(`.sentence-block[data-sent-id="${targetSent.id}"], .sent-span[data-sent-id="${targetSent.id}"]`).forEach(el => el.classList.add('is-playing'));
+        const disp = formatTime(targetSent.start);
+        $('video-time-readout').textContent = disp;
+        $('audiobook-time').textContent = disp;
         updateLiveSubtitles(targetSent);
         if (videoState === 'theater') updateTheaterOverlays(false);
-        playAtTime(targetSent.start);
+        playAtTime(seekSec);
       }
 
       function startSyncLoop() {
         stopSyncLoop();
         syncInterval = setInterval(() => {
+          const now = Date.now();
+          if (now < seekMinHoldUntil) return;
           const t = getPlayerTime();
-          if (Date.now() < seekGuardUntil && Math.abs(t - seekGuardTargetTime) > 1.5) {
+          if (now < seekGuardUntil && Math.abs(t - seekGuardTargetTime) > 1.2) {
             return;
           }
-          if (Date.now() < seekGuardUntil && Math.abs(t - seekGuardTargetTime) <= 1.5) {
+          if (now < seekGuardUntil && Math.abs(t - seekGuardTargetTime) <= 1.2) {
             seekGuardUntil = 0;
           }
           const formatted = formatTime(t);
@@ -5695,15 +5743,29 @@
 
         $('theater-prev-sent-btn')?.addEventListener('click', () => {
           if (!allSentences.length) return;
-          const idx = allSentences.findIndex(s => s.id === activePlayingSentenceId);
+          let idx = allSentences.findIndex(s => s.id === activePlayingSentenceId);
+          if (idx === -1) {
+            const curT = getPlayerTime();
+            for (let i = 0; i < allSentences.length; i++) {
+              if (allSentences[i].start <= curT + 0.1) idx = i;
+              else break;
+            }
+          }
           const prevIdx = idx > 0 ? idx - 1 : 0;
-          jumpToSentenceInPlayer(allSentences[prevIdx]);
+          jumpToSentenceInPlayer(allSentences[prevIdx], 'prev');
         });
         $('theater-next-sent-btn')?.addEventListener('click', () => {
           if (!allSentences.length) return;
-          const idx = allSentences.findIndex(s => s.id === activePlayingSentenceId);
+          let idx = allSentences.findIndex(s => s.id === activePlayingSentenceId);
+          if (idx === -1) {
+            const curT = getPlayerTime();
+            for (let i = 0; i < allSentences.length; i++) {
+              if (allSentences[i].start <= curT + 0.1) idx = i;
+              else break;
+            }
+          }
           const nextIdx = idx >= 0 && idx + 1 < allSentences.length ? idx + 1 : Math.max(0, idx);
-          jumpToSentenceInPlayer(allSentences[nextIdx]);
+          jumpToSentenceInPlayer(allSentences[nextIdx], 'next');
         });
         $('theater-copy-btn')?.addEventListener('click', async () => {
           const cur = sentenceMap.get(activePlayingSentenceId);
@@ -6645,13 +6707,12 @@
         $('lib-top-row')?.addEventListener('click', onLibCardClick);
         $('lib-grid')?.addEventListener('click', onLibCardClick);
 
-        window.addEventListener('reader:data-mutated', (ev) => {
+        window.addEventListener('reader:data-mutated', () => {
           if (!CloudLib.getConfig().url || !DATA?.meta?._cloudVideoId) return;
-          const preserve = Boolean(ev?.detail?.preserveViewedAt);
           clearTimeout(CloudLib.favSyncTimer);
           CloudLib.favSyncTimer = setTimeout(() => {
             const curIt = CloudLib.items.find(x => x.video_id === DATA.meta._cloudVideoId);
-            const opts = preserve ? { preserveViewedAt: curIt?.last_viewed_at || DATA.meta.createdAt || Date.now() } : {};
+            const opts = { preserveViewedAt: curIt?.last_viewed_at || DATA.meta.createdAt || Date.now() };
             CloudLib.saveCurrentToCloud(true, opts).catch(() => {});
           }, 1500);
         });
@@ -12266,6 +12327,194 @@ ${JSON.stringify(entries)}`;
           } finally {
             runningDur = false;
             $('fd-start-btn').disabled = false;
+          }
+        });
+
+        /* ---------- 道 6: Manual Reorder / Creation Timestamp Editor ---------- */
+        const roModal = $('reorder-vbooks-modal');
+        if (!roModal) return;
+        let roWorking = [];
+        let roRunning = false;
+        let roStop = false;
+
+        function toLocalDatetimeInput(ms) {
+          const d = new Date(ms || Date.now());
+          const pad = (n) => String(n).padStart(2, '0');
+          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function renderReorderList() {
+          const listEl = $('ro-list');
+          if (!listEl) return;
+          if (!roWorking.length) {
+            listEl.innerHTML = '<div style="font-size:12.5px; color:var(--text-muted); padding:10px;">目前雲端書庫沒有 Vbook。</div>';
+            return;
+          }
+          listEl.innerHTML = roWorking.map((row, idx) => `
+            <div data-ro-idx="${idx}" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:7px 9px; border:1px solid var(--border); background:var(--bg); border-radius:2px; font-size:12px;">
+              <span class="mono" style="width:28px; font-weight:700; color:var(--accent); flex-shrink:0;">#${idx + 1}</span>
+              <span style="flex:1; min-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${bridge.escapeHtml(row.title)}">
+                <strong>${bridge.escapeHtml(row.title)}</strong>
+                ${row.dirty ? '<span class="mono" style="color:var(--accent-red); font-size:10px; margin-left:4px;">*待儲存</span>' : ''}
+              </span>
+              <input type="datetime-local" class="field-input ro-dt-inp" data-ro-dt="${idx}" value="${toLocalDatetimeInput(row.ts)}" style="width:176px; padding:3px 6px; font-size:11.5px;" />
+              <div style="display:inline-flex; gap:4px; flex-shrink:0;">
+                <button type="button" class="ctrl-btn" data-ro-top="${idx}" style="height:26px; padding:0 7px; font-size:11px;" ${idx === 0 ? 'disabled' : ''}>置頂</button>
+                <button type="button" class="ctrl-btn" data-ro-up="${idx}" style="height:26px; padding:0 7px; font-size:11px;" ${idx === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="ctrl-btn" data-ro-down="${idx}" style="height:26px; padding:0 7px; font-size:11px;" ${idx === roWorking.length - 1 ? 'disabled' : ''}>▼</button>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        function moveReorderRow(fromIdx, toIdx) {
+          if (fromIdx === toIdx || toIdx < 0 || toIdx >= roWorking.length) return;
+          const [moved] = roWorking.splice(fromIdx, 1);
+          roWorking.splice(toIdx, 0, moved);
+          if (toIdx === 0) {
+            moved.ts = Math.max(Date.now(), (roWorking[1]?.ts || Date.now()) + 60000);
+          } else if (toIdx === roWorking.length - 1) {
+            moved.ts = (roWorking[toIdx - 1]?.ts || Date.now()) - 60000;
+          } else {
+            const above = roWorking[toIdx - 1].ts;
+            const below = roWorking[toIdx + 1].ts;
+            if (above - below >= 2000) {
+              moved.ts = Math.round((above + below) / 2);
+            } else {
+              moved.ts = above - 60000;
+              for (let k = toIdx + 1; k < roWorking.length; k++) {
+                if (roWorking[k].ts >= roWorking[k - 1].ts) {
+                  roWorking[k].ts = roWorking[k - 1].ts - 60000;
+                  roWorking[k].dirty = true;
+                }
+              }
+            }
+          }
+          moved.dirty = true;
+          renderReorderList();
+        }
+
+        $('bt-open-order-btn')?.addEventListener('click', async () => {
+          hubModal?.classList.add('hidden');
+          roModal.classList.remove('hidden');
+          if (!bridge.cloud?.items?.length && bridge.cloud?.getConfig().url) {
+            $('ro-status').textContent = '正在載入雲端書庫清單...';
+            await bridge.cloud.fetchIndex().catch(() => {});
+          }
+          const items = bridge.cloud?.items || [];
+          const totalLen = items.length;
+          const asc = bridge.cloud?.sheetAsc !== false;
+          const mapped = items.map((it, idx) => {
+            const u = bridge.unpackLibraryMeta(it);
+            return {
+              vid: it.video_id,
+              title: u.titleZh ? (u.titleEn ? `${u.titleEn} · ${u.titleZh}` : u.titleZh) : (u.titleEn || it.title || it.video_id),
+              ts: u.createdAt || Date.now(),
+              origTs: u.createdAt || 0,
+              hasPacked: Boolean(u.packedCreatedAt),
+              dirty: !u.packedCreatedAt,
+              rank: asc ? idx : (totalLen - 1 - idx),
+              lastViewedAt: it.last_viewed_at
+            };
+          });
+          mapped.sort((a, b) => (b.ts - a.ts) || (b.rank - a.rank));
+          roWorking = mapped;
+          $('ro-status').textContent = `已載入 ${roWorking.length} 部 Vbook，調整後請按「儲存順序並寫回雲端」`;
+          renderReorderList();
+        });
+        $('ro-close-btn')?.addEventListener('click', () => {
+          if (!roRunning) roModal.classList.add('hidden');
+        });
+        $('ro-stop-btn')?.addEventListener('click', () => {
+          roStop = true;
+          $('ro-status').textContent = '正在停止儲存...';
+        });
+        $('ro-reverse-btn')?.addEventListener('click', () => {
+          if (roRunning || roWorking.length < 2) return;
+          const tsPool = roWorking.map(r => r.ts).sort((a, b) => b - a);
+          roWorking.reverse();
+          roWorking.forEach((row, i) => {
+            row.ts = tsPool[i] || (Date.now() - i * 60000);
+            if (i > 0 && row.ts >= roWorking[i - 1].ts) row.ts = roWorking[i - 1].ts - 60000;
+            row.dirty = true;
+          });
+          renderReorderList();
+        });
+
+        $('ro-list')?.addEventListener('click', (e) => {
+          if (roRunning) return;
+          const topBtn = e.target.closest('[data-ro-top]');
+          if (topBtn) return moveReorderRow(parseInt(topBtn.dataset.roTop, 10), 0);
+          const upBtn = e.target.closest('[data-ro-up]');
+          if (upBtn) {
+            const i = parseInt(upBtn.dataset.roUp, 10);
+            return moveReorderRow(i, i - 1);
+          }
+          const dnBtn = e.target.closest('[data-ro-down]');
+          if (dnBtn) {
+            const i = parseInt(dnBtn.dataset.roDown, 10);
+            return moveReorderRow(i, i + 1);
+          }
+        });
+        $('ro-list')?.addEventListener('change', (e) => {
+          const dtInp = e.target.closest('[data-ro-dt]');
+          if (!dtInp) return;
+          const i = parseInt(dtInp.dataset.roDt, 10);
+          const parsed = Date.parse(dtInp.value);
+          if (!isNaN(parsed) && roWorking[i]) {
+            roWorking[i].ts = parsed;
+            roWorking[i].dirty = true;
+            roWorking.sort((a, b) => b.ts - a.ts);
+            renderReorderList();
+          }
+        });
+
+        $('ro-save-btn')?.addEventListener('click', async () => {
+          if (roRunning) return;
+          const targets = roWorking.filter(r => r.dirty || !r.hasPacked || r.ts !== r.origTs);
+          if (!targets.length) {
+            $('ro-status').textContent = '所有 Vbook 的做成時間皆已同步鎖定！';
+            return;
+          }
+          roRunning = true;
+          roStop = false;
+          $('ro-save-btn').disabled = true;
+          const curOpenData = bridge.getData();
+
+          try {
+            for (let i = 0; i < targets.length; i++) {
+              if (roStop) break;
+              const row = targets[i];
+              $('ro-progress').style.width = `${Math.round(((i + 0.3) / targets.length) * 100)}%`;
+              $('ro-status').textContent = `正在寫回雲端順序 (${i + 1}/${targets.length})：${row.title.slice(0, 22)}...`;
+              try {
+                const loaded = await bridge.cloud.callGas({ action: 'load', videoId: row.vid });
+                const docData = loaded.data;
+                if (!docData || !docData.meta) continue;
+                docData.meta = {
+                  ...docData.meta,
+                  _cloudVideoId: row.vid,
+                  createdAt: row.ts
+                };
+                await bridge.cloud.saveProjectObjectToCloud(docData, {
+                  preserveViewedAt: row.lastViewedAt || row.ts
+                });
+                if (curOpenData?.meta?._cloudVideoId === row.vid) {
+                  curOpenData.meta.createdAt = row.ts;
+                  bridge.setData(curOpenData);
+                }
+                row.dirty = false;
+                row.hasPacked = true;
+                row.origTs = row.ts;
+              } catch (_) {}
+              $('ro-progress').style.width = `${Math.round(((i + 1) / targets.length) * 100)}%`;
+            }
+            await bridge.cloud.fetchIndex().catch(() => {});
+            renderReorderList();
+            $('ro-status').textContent = roStop ? '已中止儲存' : `完成！已將 ${targets.length} 部 Vbook 的固定生成時間寫回雲端`;
+          } finally {
+            roRunning = false;
+            $('ro-save-btn').disabled = false;
           }
         });
       }
