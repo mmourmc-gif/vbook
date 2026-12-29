@@ -366,11 +366,28 @@
       color: var(--text-muted);
       margin-bottom: 10px;
     }
+    .lib-recent-box {
+      padding: 15px 16px 16px;
+      margin-bottom: 22px;
+      border-radius: 3px;
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+      border-left: 3.5px solid var(--accent);
+      background: color-mix(in srgb, var(--accent-soft) 58%, var(--bg-callout));
+    }
+    .lib-recent-box .lib-section-label {
+      color: var(--accent);
+    }
+    .lib-recent-box .tofu-card {
+      background: var(--bg);
+    }
+    .lib-recent-box .tofu-new-card {
+      background: color-mix(in srgb, var(--bg) 72%, transparent);
+    }
     .lib-top-row {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 18px;
-      margin-bottom: 24px;
+      margin-bottom: 0;
     }
     .lib-grid {
       display: grid;
@@ -1971,7 +1988,8 @@
       .library-home { padding: calc(var(--topbar-h) + 14px) 12px 72px; }
       .lib-header { flex-direction: column; align-items: stretch; gap: 10px; }
       .lib-filter-select { max-width: none; flex: 1; min-width: 140px; }
-      .lib-top-row { grid-template-columns: 1fr; gap: 14px; margin-bottom: 18px; }
+      .lib-recent-box { padding: 12px 12px 14px; margin-bottom: 18px; }
+      .lib-top-row { grid-template-columns: 1fr; gap: 14px; }
       .lib-grid { grid-template-columns: 1fr; gap: 14px; }
       .toc-float-btn { left: auto; right: 10px; top: calc(var(--topbar-h) + 8px); }
       .toc-drawer { left: 10px; right: 10px; width: auto; top: calc(var(--topbar-h) + 42px); max-height: 58dvh; }
@@ -2568,8 +2586,10 @@
       <button type="button" class="ctrl-btn hidden" id="lib-clear-filter-btn" style="height:32px;">清除篩選</button>
     </div>
     <div id="lib-recent-section">
-      <div class="lib-section-label mono">RECENT · 新增與最近閱覽</div>
-      <div class="lib-top-row" id="lib-top-row"></div>
+      <div class="lib-recent-box">
+        <div class="lib-section-label mono">RECENT · 新增與最近閱覽</div>
+        <div class="lib-top-row" id="lib-top-row"></div>
+      </div>
       <div class="lib-section-label mono">ALL VBOOKS · 依生成順序（新 → 舊）</div>
     </div>
     <div class="lib-grid" id="lib-grid"></div>
