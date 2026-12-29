@@ -882,13 +882,17 @@
       background: var(--accent-soft);
       box-shadow: inset 0 -2px 0 var(--accent);
     }
-    .sent-span.is-favorite {
-      background: rgba(244, 114, 182, 0.17);
-      box-shadow: inset 0 -1.5px 0 rgba(219, 39, 119, 0.38);
+    .sent-span.is-favorite,
+    .fav-text-hit {
+      background: rgba(244, 114, 182, 0.19);
+      box-shadow: inset 0 -1.5px 0 rgba(219, 39, 119, 0.42);
+      border-radius: 2px;
+      padding: 1px 0;
     }
-    [data-theme="dark"] .sent-span.is-favorite {
-      background: rgba(244, 114, 182, 0.2);
-      box-shadow: inset 0 -1.5px 0 rgba(244, 114, 182, 0.45);
+    [data-theme="dark"] .sent-span.is-favorite,
+    [data-theme="dark"] .fav-text-hit {
+      background: rgba(244, 114, 182, 0.23);
+      box-shadow: inset 0 -1.5px 0 rgba(244, 114, 182, 0.48);
     }
     .fav-heart-anchor {
       position: relative;
@@ -902,8 +906,8 @@
     }
     .fav-heart-badge {
       position: absolute;
-      left: -13px;
-      top: -1.6em;
+      left: -10px;
+      top: -1.55em;
       width: 15px;
       height: 15px;
       padding: 0;
@@ -920,7 +924,7 @@
       transition: transform 0.15s ease, background 0.15s ease;
     }
     .prose-zh .fav-heart-badge {
-      top: -1.8em;
+      top: -1.75em;
     }
     .fav-heart-badge:hover {
       transform: scale(1.22);
@@ -2448,8 +2452,7 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="ctrl-btn" id="lib-refresh-btn">重新整理目錄</button>
         <button type="button" class="ctrl-btn" id="lib-to-reader-btn">回到目前閱讀頁</button>
-        <button type="button" class="ctrl-btn" id="lib-rescan-tags-btn" data-studio-only="true" title="第 1 道：補標過去讀本缺失的講者、頻道與中文譯名">補標講者／頻道</button>
-        <button type="button" class="ctrl-btn" id="lib-unify-names-btn" data-studio-only="true" title="第 2 道：整體檢查書庫講者清單，將同一人的不同寫法統一標準化">統一講者名稱</button>
+        <button type="button" class="ctrl-btn" id="lib-batch-tools-btn" data-studio-only="true" title="開啟補標講者／頻道、補翻譯影片標題、統一講者名稱工具選單">批次整理</button>
         <label class="ctrl-btn" style="cursor:pointer;" title="可一次選取一個或多個既有 .html 讀本檔，直接存入 Vbook 雲端書庫">
           匯入 HTML
           <input type="file" id="lib-import-html-file" accept=".html,.htm" multiple style="display:none;" />
@@ -3133,6 +3136,52 @@
     </div>
   </div>
 
+  <!-- Batch Tools Hub Modal (Studio Only) -->
+  <div class="modal-backdrop hidden" id="batch-tools-modal" data-studio-only="true">
+    <div class="simple-gen-dialog" style="max-width:460px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <strong style="font-size:16px;">Vbook 批次整理工具</strong>
+        <button type="button" class="note-close-btn" id="bt-close-btn">關閉</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button type="button" class="ctrl-btn" id="bt-open-rescan-btn" style="height:auto; padding:12px 14px; justify-content:flex-start; text-align:left; flex-direction:column; align-items:flex-start; gap:3px;">
+          <strong style="font-size:13.5px; color:var(--text);">1. 補標講者與頻道（含中文譯名）</strong>
+          <span style="font-size:11.5px; color:var(--text-muted); white-space:normal;">偵測過去讀本缺失的講者原名、中文通俗稱呼與頻道中英標籤。</span>
+        </button>
+        <button type="button" class="ctrl-btn" id="bt-open-transtitle-btn" style="height:auto; padding:12px 14px; justify-content:flex-start; text-align:left; flex-direction:column; align-items:flex-start; gap:3px;">
+          <strong style="font-size:13.5px; color:var(--text);">2. 補翻譯影片標題（台灣繁體中文）</strong>
+          <span style="font-size:11.5px; color:var(--text-muted); white-space:normal;">偵測仍為純英文或含簡體字的標題，結合講稿語境翻成繁體中文。</span>
+        </button>
+        <button type="button" class="ctrl-btn" id="bt-open-unify-btn" style="height:auto; padding:12px 14px; justify-content:flex-start; text-align:left; flex-direction:column; align-items:flex-start; gap:3px;">
+          <strong style="font-size:13.5px; color:var(--text);">3. 統一講者名稱（全書庫去重合併）</strong>
+          <span style="font-size:11.5px; color:var(--text-muted); white-space:normal;">整體比對全書庫講者清單，將同一人的不同寫法統一標準化。</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 道 3: Batch Translate Past Video Titles to Traditional Chinese (Studio Only) -->
+  <div class="modal-backdrop hidden" id="trans-titles-modal" data-studio-only="true">
+    <div class="simple-gen-dialog" style="max-width:680px; max-height:88vh; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:16px;">補翻譯影片標題（台灣繁體中文）</strong>
+        <button type="button" class="note-close-btn" id="tt-close-btn">關閉</button>
+      </div>
+      <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px; line-height:1.6;">
+        自動掃描書庫中尚未翻譯為繁體中文（或含簡體字）的影片標題，結合開頭講稿語境翻譯後同步更新雲端。
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" class="ctrl-btn" id="tt-select-missing-btn">僅選未翻中文標題</button>
+        <button type="button" class="ctrl-btn" id="tt-select-all-btn">全選重翻</button>
+        <button type="button" class="ctrl-btn primary" id="tt-start-btn" style="margin-left:auto;">開始補翻譯標題</button>
+        <button type="button" class="ctrl-btn" id="tt-stop-btn" style="color:var(--accent-red);">停止</button>
+      </div>
+      <div class="progress-bar-wrap" style="margin:6px 0;"><div class="progress-bar-fill" id="tt-progress"></div></div>
+      <div class="mono" id="tt-status" style="font-size:11.5px; color:var(--accent); margin-bottom:8px;">待命中</div>
+      <div id="tt-list" style="flex:1; overflow-y:auto; border:1px solid var(--border); border-radius:2px; padding:8px; background:var(--bg-elevated); display:flex; flex-direction:column; gap:6px; min-height:180px;"></div>
+    </div>
+  </div>
+
   <!-- Embedded Project Data -->
   <script id="app-data" type="application/json">
 {
@@ -3648,19 +3697,19 @@
         return `reader_favs::${title}::${firstId}`;
       }
 
-      function getFavSet() {
+      function getFavoritesList() {
         const base = Array.isArray(DATA.favorites) ? DATA.favorites : [];
         if (!document.getElementById('studio-script')) {
           try {
             const local = JSON.parse(localStorage.getItem(getFavStorageKey()) || 'null');
-            if (Array.isArray(local)) return new Set(local);
+            if (Array.isArray(local)) return local;
           } catch (_) {}
         }
-        return new Set(base);
+        return base;
       }
 
-      function saveFavSet(set) {
-        DATA.favorites = Array.from(set);
+      function saveFavoritesList(list) {
+        DATA.favorites = list;
         if (!document.getElementById('studio-script')) {
           try {
             localStorage.setItem(getFavStorageKey(), JSON.stringify(DATA.favorites));
@@ -3669,28 +3718,57 @@
         window.dispatchEvent(new CustomEvent('reader:data-mutated'));
       }
 
+      function getSentenceContentTextNodes(container) {
+        const nodes = [];
+        const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+        let tn;
+        while ((tn = walker.nextNode())) {
+          if (!tn.nodeValue) continue;
+          if (tn.parentElement?.closest('.sent-num, .inline-play-btn, .fav-heart-anchor, .dot-btn')) continue;
+          nodes.push(tn);
+        }
+        return nodes;
+      }
+
+      function findSentenceTextContainer(sentId, lang) {
+        if (layoutMode === 'article') {
+          const wrapSel = lang === 'en' ? '.prose-en' : '.prose-zh';
+          return document.querySelector(`${wrapSel} .sent-span[data-sent-id="${CSS.escape(sentId)}"]`);
+        }
+        return document.querySelector(`.sentence-block[data-sent-id="${CSS.escape(sentId)}"] .sent-${lang}`);
+      }
+
       function applyFavoritesDOM() {
-        const favSet = getFavSet();
-        document.querySelectorAll('.sent-span[data-sent-id]').forEach(el => {
-          const sid = el.dataset.sentId;
-          const isFav = favSet.has(sid);
-          el.classList.toggle('is-favorite', isFav);
-          const existing = el.querySelector(':scope > .fav-heart-anchor');
-          if (isFav && !existing) {
+        Array.from(document.querySelectorAll('#article-content span.fav-text-hit')).reverse().forEach(sp => {
+          const parent = sp.parentNode;
+          if (!parent) return;
+          while (sp.firstChild) {
+            if (sp.firstChild.classList?.contains('fav-heart-anchor')) sp.firstChild.remove();
+            else parent.insertBefore(sp.firstChild, sp);
+          }
+          parent.removeChild(sp);
+          parent.normalize();
+        });
+        document.querySelectorAll('#article-content .fav-heart-anchor, #article-content .sentence-block > .fav-heart-badge').forEach(el => el.remove());
+        document.querySelectorAll('#article-content .is-favorite').forEach(el => el.classList.remove('is-favorite'));
+
+        const favList = getFavoritesList();
+        const legacySet = new Set(favList.filter(x => typeof x === 'string'));
+
+        if (legacySet.size) {
+          document.querySelectorAll('.sent-span[data-sent-id]').forEach(el => {
+            const sid = el.dataset.sentId;
+            if (!legacySet.has(sid)) return;
+            el.classList.add('is-favorite');
             const anchor = document.createElement('span');
             anchor.className = 'fav-heart-anchor';
             anchor.innerHTML = `<button type="button" class="fav-heart-badge" data-unfav-id="${escapeAttr(sid)}" title="點擊取消重點標記">${HEART_SVG}</button>`;
             el.insertBefore(anchor, el.firstChild);
-          } else if (!isFav && existing) {
-            existing.remove();
-          }
-        });
-        document.querySelectorAll('.sentence-block[data-sent-id]').forEach(el => {
-          const sid = el.dataset.sentId;
-          const isFav = favSet.has(sid);
-          el.classList.toggle('is-favorite', isFav);
-          const existing = el.querySelector(':scope > .fav-heart-badge');
-          if (isFav && !existing) {
+          });
+          document.querySelectorAll('.sentence-block[data-sent-id]').forEach(el => {
+            const sid = el.dataset.sentId;
+            if (!legacySet.has(sid)) return;
+            el.classList.add('is-favorite');
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'fav-heart-badge';
@@ -3698,10 +3776,48 @@
             btn.title = '點擊取消重點標記';
             btn.innerHTML = HEART_SVG;
             el.insertBefore(btn, el.firstChild);
-          } else if (!isFav && existing) {
-            existing.remove();
+          });
+        }
+
+        for (const item of favList) {
+          if (!item || typeof item !== 'object' || !Array.isArray(item.spans)) continue;
+          let badgePlaced = false;
+          for (const sp of item.spans) {
+            const container = findSentenceTextContainer(sp.sentId, sp.lang || 'zh');
+            if (!container) continue;
+            const textNodes = getSentenceContentTextNodes(container);
+            let cumOff = 0;
+            const plans = [];
+            for (const tn of textNodes) {
+              const len = tn.nodeValue.length;
+              const nStart = cumOff;
+              const nEnd = cumOff + len;
+              cumOff = nEnd;
+              const ovStart = Math.max(nStart, sp.startOff);
+              const ovEnd = Math.min(nEnd, sp.endOff);
+              if (ovEnd > ovStart) {
+                plans.push({ tn, localS: ovStart - nStart, localE: ovEnd - nStart });
+              }
+            }
+            for (const pl of plans) {
+              let targetTn = pl.tn;
+              if (pl.localE < targetTn.nodeValue.length) targetTn.splitText(pl.localE);
+              if (pl.localS > 0) targetTn = targetTn.splitText(pl.localS);
+              const wrap = document.createElement('span');
+              wrap.className = 'fav-text-hit';
+              wrap.dataset.favId = item.id;
+              targetTn.parentNode.insertBefore(wrap, targetTn);
+              wrap.appendChild(targetTn);
+              if (!badgePlaced) {
+                badgePlaced = true;
+                const anchor = document.createElement('span');
+                anchor.className = 'fav-heart-anchor';
+                anchor.innerHTML = `<button type="button" class="fav-heart-badge" data-unfav-id="${escapeAttr(item.id)}" title="點擊取消重點標記">${HEART_SVG}</button>`;
+                wrap.insertBefore(anchor, wrap.firstChild);
+              }
+            }
           }
-        });
+        }
       }
 
       function toggleNoteCard(sentenceId, type, noteId) {
@@ -4427,39 +4543,112 @@
         selPop.className = 'heart-sel-popover hidden';
         selPop.innerHTML = `<button type="button" class="heart-sel-btn" id="heart-sel-btn">${HEART_SVG}<span>標記重點</span></button>`;
         document.body.appendChild(selPop);
-        let pendingSelSentIds = [];
+        let pendingSelSpans = [];
+        let pendingOverlapKeys = [];
+
+        function captureSelectionSpans(range) {
+          const articleEl = $('article-content');
+          const containers = layoutMode === 'article'
+            ? articleEl.querySelectorAll('.prose-en .sent-span[data-sent-id], .prose-zh .sent-span[data-sent-id]')
+            : articleEl.querySelectorAll('.sentence-block[data-sent-id] .sent-en, .sentence-block[data-sent-id] .sent-zh');
+          const spans = [];
+          containers.forEach(el => {
+            if (el.offsetParent === null) return;
+            try {
+              if (!range.intersectsNode(el)) return;
+            } catch (_) { return; }
+            const sentId = el.dataset.sentId || el.closest('[data-sent-id]')?.dataset.sentId;
+            if (!sentId) return;
+            const lang = el.closest('.prose-en, .sent-en') ? 'en' : 'zh';
+            const textNodes = getSentenceContentTextNodes(el);
+            let cumOff = 0;
+            let selStart = null;
+            let selEnd = null;
+            for (const tn of textNodes) {
+              const len = tn.nodeValue.length;
+              const nStart = cumOff;
+              cumOff += len;
+              let localS = null;
+              let localE = null;
+              try {
+                if (range.startContainer === tn && range.endContainer === tn) {
+                  localS = range.startOffset;
+                  localE = range.endOffset;
+                } else if (range.startContainer === tn) {
+                  localS = range.startOffset;
+                  localE = len;
+                } else if (range.endContainer === tn) {
+                  localS = 0;
+                  localE = range.endOffset;
+                } else if (range.comparePoint(tn, 0) === 0 && range.comparePoint(tn, len) === 0) {
+                  localS = 0;
+                  localE = len;
+                }
+              } catch (_) {}
+              if (localS !== null && localE !== null && localE > localS) {
+                if (selStart === null) selStart = nStart + localS;
+                selEnd = nStart + localE;
+              }
+            }
+            if (selStart !== null && selEnd !== null && selEnd > selStart) {
+              spans.push({ sentId, lang, startOff: selStart, endOff: selEnd });
+            }
+          });
+          return spans;
+        }
+
+        function findOverlappingFavKeys(spans) {
+          const favList = getFavoritesList();
+          const matchedKeys = [];
+          for (const item of favList) {
+            if (typeof item === 'string') {
+              if (spans.some(sp => sp.sentId === item)) matchedKeys.push(item);
+            } else if (item && Array.isArray(item.spans)) {
+              const hits = spans.some(sp => item.spans.some(isp =>
+                isp.sentId === sp.sentId &&
+                (isp.lang || 'zh') === sp.lang &&
+                !(sp.endOff <= isp.startOff || sp.startOff >= isp.endOff)
+              ));
+              if (hits) matchedKeys.push(item.id);
+            }
+          }
+          return matchedKeys;
+        }
 
         function updateSelectionHeartPopover() {
           const sel = window.getSelection();
           if (!sel || sel.isCollapsed || !sel.toString().trim() || sel.rangeCount === 0) {
             selPop.classList.add('hidden');
-            pendingSelSentIds = [];
+            pendingSelSpans = [];
+            pendingOverlapKeys = [];
             return;
           }
           const range = sel.getRangeAt(0);
           const articleEl = $('article-content');
           if (!articleEl.contains(range.commonAncestorContainer)) {
             selPop.classList.add('hidden');
-            pendingSelSentIds = [];
+            pendingSelSpans = [];
+            pendingOverlapKeys = [];
             return;
           }
-          const matchedIds = new Set();
-          articleEl.querySelectorAll('.sent-span[data-sent-id], .sentence-block[data-sent-id]').forEach(el => {
-            if (el.offsetParent === null) return;
-            try {
-              if (range.intersectsNode(el)) matchedIds.add(el.dataset.sentId);
-            } catch (_) {}
-          });
-          pendingSelSentIds = Array.from(matchedIds);
-          if (!pendingSelSentIds.length) {
+          pendingSelSpans = captureSelectionSpans(range);
+          if (!pendingSelSpans.length) {
             selPop.classList.add('hidden');
             return;
           }
-          const favSet = getFavSet();
-          const allFav = pendingSelSentIds.every(id => favSet.has(id));
+          pendingOverlapKeys = findOverlappingFavKeys(pendingSelSpans);
+          const isUnfav = pendingOverlapKeys.length > 0 && pendingSelSpans.every(sp => {
+            const favList = getFavoritesList();
+            return favList.some(item => {
+              if (typeof item === 'string') return item === sp.sentId;
+              return Array.isArray(item?.spans) && item.spans.some(isp =>
+                isp.sentId === sp.sentId && (isp.lang || 'zh') === sp.lang && sp.startOff >= isp.startOff && sp.endOff <= isp.endOff
+              );
+            });
+          });
           const btn = $('heart-sel-btn');
-          btn.dataset.mode = allFav ? 'unfav' : 'fav';
-          btn.querySelector('span').textContent = allFav ? '取消重點' : '標記愛心重點';
+          btn.dataset.mode = isUnfav ? 'unfav' : 'fav';
+          btn.querySelector('span').textContent = isUnfav ? '取消重點' : '標記愛心重點';
 
           const rect = range.getBoundingClientRect();
           const left = Math.min(window.innerWidth - 80, Math.max(80, rect.left + rect.width / 2));
@@ -4476,27 +4665,33 @@
         });
         $('heart-sel-btn').addEventListener('mousedown', (e) => e.preventDefault());
         $('heart-sel-btn').addEventListener('click', () => {
-          if (!pendingSelSentIds.length) return;
-          const favSet = getFavSet();
+          if (!pendingSelSpans.length) return;
+          const favList = [...getFavoritesList()];
           const mode = $('heart-sel-btn').dataset.mode;
-          for (const sid of pendingSelSentIds) {
-            if (mode === 'unfav') favSet.delete(sid);
-            else favSet.add(sid);
+          if (mode === 'unfav') {
+            const rmSet = new Set(pendingOverlapKeys);
+            saveFavoritesList(favList.filter(x => !(typeof x === 'string' ? rmSet.has(x) : rmSet.has(x?.id))));
+          } else {
+            favList.push({
+              id: `fav_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              spans: pendingSelSpans
+            });
+            saveFavoritesList(favList);
           }
-          saveFavSet(favSet);
           applyFavoritesDOM();
           try { window.getSelection()?.removeAllRanges(); } catch (_) {}
           selPop.classList.add('hidden');
-          pendingSelSentIds = [];
+          pendingSelSpans = [];
+          pendingOverlapKeys = [];
         });
 
         $('article-content').addEventListener('click', (e) => {
           const unfavBtn = e.target.closest('.fav-heart-badge[data-unfav-id]');
           if (unfavBtn) {
             e.stopPropagation();
-            const favSet = getFavSet();
-            favSet.delete(unfavBtn.dataset.unfavId);
-            saveFavSet(favSet);
+            const key = unfavBtn.dataset.unfavId;
+            const favList = getFavoritesList().filter(x => !(typeof x === 'string' ? x === key : x?.id === key));
+            saveFavoritesList(favList);
             applyFavoritesDOM();
             return;
           }
@@ -7587,16 +7782,17 @@ ${JSON.stringify(pass1)}`;
           const absEndStr = bridge.formatTime(sp.fetchEnd);
           const metaAsk = sp.idx === 0 ? `
   "detectedMeta": {
-    "title": "依影片開頭與畫面辨識出的完整主題標題（繁體中文為主，可附關鍵英文原名）",
+    "title": "必須翻譯為自然精準的台灣繁體中文主題標題（不可只留英文；若原片名為英文請完整翻成繁體中文）",
     "speaker": "主要講者英文或原名（不含Prof./Dr.頭銜與領域，例如 Carlo Rovelli）",
     "speakerZh": "該講者在台灣最常見的中文通俗譯名或稱呼（例如 卡洛·羅威利；若原名已是中文則填中文）",
     "channel": "發布此影片的 YouTube 頻道或節目原名（例如 The Royal Institution、TED、Veritasium）",
     "channelZh": "該頻道的台灣繁體中文翻譯或常見稱呼（例如 英國皇家學會、真理元素；若為縮寫如 TED 則填 TED）"
   },` : '';
-          const metaRule = sp.idx === 0 ? `\n0. 請在 "detectedMeta" 欄位中自動填寫這部影片的主題標題、講者原名、講者中文通俗稱呼、頻道原名與頻道中文翻譯。` : '';
+          const metaRule = sp.idx === 0 ? `\n0. 請在 "detectedMeta" 欄位中自動填寫這部影片的繁體中文主題標題、講者原名、講者中文通俗稱呼、頻道原名與頻道中文翻譯。` : '';
+          const refTitle = meta?.titleEn || (!meta?._autoTitlePending && !meta?.isDefaultGuide ? meta?.title : '') || '';
 
           return `你是精準的雙語聽寫與講座整理專家。
-影片參考資訊：${meta?._autoTitlePending || meta?.isDefaultGuide ? '（請依影片實際內容辨識）' : (meta?.title || '講座影片')}
+影片原標題參考：${refTitle || '（請依影片實際內容辨識）'}
 你正在處理這部影片的第 ${sp.idx + 1}/${totalCount} 個時間片段：從影片絕對時間 **${absStartStr}** 到 **${absEndStr}**。
 
 【極重要時間與聽寫規則】${metaRule}
@@ -8788,7 +8984,12 @@ ${JSON.stringify(sentPayload)}`;
               if (oRes.ok) {
                 const oData = await oRes.json();
                 const dNow = bridge.getData();
-                if (oData.title) dNow.meta.title = oData.title;
+                if (oData.title) {
+                  dNow.meta.titleEn = oData.title;
+                  if (/[\u4e00-\u9fff]/.test(oData.title) && !PURE_SIMP_RE.test(oData.title)) {
+                    dNow.meta.title = oData.title;
+                  }
+                }
                 if (oData.author_name) dNow.meta.channel = oData.author_name;
                 commitData(dNow);
               }
@@ -8819,6 +9020,22 @@ ${JSON.stringify(sentPayload)}`;
             const preIssues = runQualityScan(bridge.getData());
             if (preIssues.some(x => x.kind === 'sent' || x.kind.startsWith('simp_'))) {
               await fixQualityIssuesWithAI(true);
+            }
+            if (ytPipeStop) return;
+
+            const dTitleChk = bridge.getData();
+            const curTitleTxt = String(dTitleChk.meta?.title || '').trim();
+            if (!curTitleTxt || curTitleTxt === '解析準備中...' || !/[\u4e00-\u9fff]/.test(curTitleTxt) || PURE_SIMP_RE.test(curTitleTxt)) {
+              try {
+                const srcTitle = dTitleChk.meta?.titleEn || curTitleTxt;
+                const headSents = (dTitleChk.chapters?.[0]?.paragraphs?.[0]?.sentences || []).slice(0, 5).map(s => s.zh || s.en).join(' ');
+                const tPrompt = `請將以下影片原標題翻譯為自然精準的台灣繁體中文標題（只輸出翻譯後的中文標題，不要加引號或額外說明）：\n原標題：${srcTitle}\n內容語境：${headSents}`;
+                const { data: tRes } = await callGeminiTask($('st-gemini-model').value, [{ text: `只回傳 JSON：{ "titleZh": "..." }\n${tPrompt}` }], true, 30000);
+                if (tRes?.titleZh) {
+                  dTitleChk.meta.title = String(tRes.titleZh).trim();
+                  commitData(dTitleChk);
+                }
+              } catch (_) {}
             }
             if (ytPipeStop) return;
 
@@ -9820,7 +10037,7 @@ ${sample}`;
           }).join('');
         }
 
-        $('lib-rescan-tags-btn')?.addEventListener('click', async () => {
+        window.__OPEN_RESCAN_MODAL__ = async () => {
           modal.classList.remove('hidden');
           if (!bridge.cloud?.items?.length && bridge.cloud?.getConfig().url) {
             $('rt-status').textContent = '正在載入雲端書庫清單...';
@@ -9828,7 +10045,7 @@ ${sample}`;
           }
           $('rt-status').textContent = '請勾選要補標或重掃的讀本後按下開始';
           renderRescanList();
-        });
+        };
         $('rt-close-btn')?.addEventListener('click', () => {
           if (!runningRescan) modal.classList.add('hidden');
         });
@@ -10112,10 +10329,10 @@ ${JSON.stringify(entries)}`;
           }
         }
 
-        $('lib-unify-names-btn')?.addEventListener('click', () => {
+        window.__OPEN_UNIFY_MODAL__ = () => {
           modal.classList.remove('hidden');
           runSpeakerUnifyCheck();
-        });
+        };
         $('un-close-btn')?.addEventListener('click', () => {
           if (!running) modal.classList.add('hidden');
         });
@@ -10185,6 +10402,180 @@ ${JSON.stringify(entries)}`;
         });
       }
 
+      function initBatchToolsAndTransTitlesStudio() {
+        const hubModal = $('batch-tools-modal');
+        const ttModal = $('trans-titles-modal');
+        const PURE_SIMP_RE = /[这为们说时来对开关问题书电话车马鸟鱼风龙东长门专业产亲仅从众优传伤伦伪体侠侦侧侨俩仓仪价伟伞备办务动劳势勋区医华协单卖卫厂厅历压厌厢参变叠号叹听启吴员响哑哔团园围图圆圣场坏块坚坛坝坟坠垒垦垫堕声处复头夸夹夺奋奖奥妆妇妈娱婴孙学宁宝实审宪宽宾导寿将尔尘尝尧尽层属岁岛岭币师帐带帮广庄庆库应庞废张弥弯弹归当录彻径总恋恳恶恼悬悯惊惨惯愿戏战扑扩扫扬扰抚抠抢护报拟拥择挂挡挤挥损换据摆摊敌数斋断无旧旷显晋晓晕暂术机杀杂权条极构枪枫柜标栈栋栏树样桥检档欢欧毁气汇汉汤沟沧沪泽洁洒浅测济浑浓涌涛涝涡润涨涩淀渊渐渔渗湾湿满滤滥滨滩灭灯灵灿炉点炼烂热爱爷牵牺状犹独狭狮狱猎献环现琐画畅疗疯瘫发盐监盖盘睁瞒瞩矫矿码砖硕确碍礼离种积称稳穷窃竞笔筑筹签简类粮紧纠红纤约级纪纬纯纳纵纷纸纹纽线练组细织终经结绕绘给绝统继绩绪续维综绿缓编缘缝缩网罗罚罢习联聪肠肤肾肿胀胜脑脱脸腊腻腾舰艰艳艺节苍芦苏茧荣药获莹营萧萨蓝虚虽蜡补衬装裤观规视览觉誉认讨让训议记讲讳许论设访证评识诉词译试诗诚诞详语误诱诵请诸诺读课谁调谈谊谋谓谜谢谨谱贝负贞财责贤败货质贩贪贫购贯贴贵贷费贺贼资赋赏赐赔赖赚赛赞赠赶趋跃躯轩转轮软轰轻载较辅辆辈辉输辑辞辩农边达迁过迈运还进远违连迟选逊递逻遗遥邓邮邻郑鉴针钉钙钟钢钠钦钩钱钻铁铃铜铝铭银链销锁锋错锡锦键镇镜闪闭闲间闷闹闻阅阔队阳阴阵阶际陆陈险随隐难雾顺顾预领颇颈频颗额颜颠飞饥饭饮饰饱饼馆馈驱驳驴驻驾验骑骗骚骤鲜鸿鹅鹤鹰麦齐齿龄龟]/;
+
+        $('lib-batch-tools-btn')?.addEventListener('click', () => {
+          hubModal?.classList.remove('hidden');
+        });
+        $('bt-close-btn')?.addEventListener('click', () => hubModal?.classList.add('hidden'));
+        hubModal?.addEventListener('click', (e) => {
+          if (e.target === hubModal) hubModal.classList.add('hidden');
+        });
+        $('bt-open-rescan-btn')?.addEventListener('click', () => {
+          hubModal?.classList.add('hidden');
+          window.__OPEN_RESCAN_MODAL__?.();
+        });
+        $('bt-open-unify-btn')?.addEventListener('click', () => {
+          hubModal?.classList.add('hidden');
+          window.__OPEN_UNIFY_MODAL__?.();
+        });
+
+        if (!ttModal) return;
+        let stopTrans = false;
+        let runningTrans = false;
+
+        function needsChineseTitle(title) {
+          const t = String(title || '').trim();
+          return !t || !/[\u4e00-\u9fff]/.test(t) || PURE_SIMP_RE.test(t);
+        }
+
+        function renderTransTitleList() {
+          const listEl = $('tt-list');
+          if (!listEl) return;
+          const items = bridge.cloud?.items || [];
+          if (!items.length) {
+            listEl.innerHTML = '<div style="font-size:12.5px; color:var(--text-muted); padding:10px;">目前雲端書庫沒有影片。</div>';
+            return;
+          }
+          listEl.innerHTML = items.map(it => {
+            const need = needsChineseTitle(it.title);
+            const badge = need
+              ? '<span style="color:var(--accent-red);">待翻繁中</span>'
+              : '<span style="color:var(--accent);">已有繁中標題</span>';
+            return `
+              <label data-tt-row="${bridge.escapeHtml(it.video_id)}" style="display:flex; align-items:flex-start; gap:8px; padding:6px 8px; border:1px solid var(--border); background:var(--bg); border-radius:2px; cursor:pointer; font-size:12px;">
+                <input type="checkbox" class="tt-chk" value="${bridge.escapeHtml(it.video_id)}" ${need ? 'checked' : ''} style="margin-top:3px;" />
+                <span style="flex:1; min-width:0;">
+                  <strong style="display:block; margin-bottom:2px;">${bridge.escapeHtml(it.title || it.video_id)}</strong>
+                  <span class="tt-row-desc" style="color:var(--text-muted);">${badge}</span>
+                </span>
+              </label>
+            `;
+          }).join('');
+        }
+
+        $('bt-open-transtitle-btn')?.addEventListener('click', async () => {
+          hubModal?.classList.add('hidden');
+          ttModal.classList.remove('hidden');
+          if (!bridge.cloud?.items?.length && bridge.cloud?.getConfig().url) {
+            $('tt-status').textContent = '正在載入雲端書庫清單...';
+            await bridge.cloud.fetchIndex().catch(() => {});
+          }
+          $('tt-status').textContent = '請勾選要補翻譯標題的 Vbook 後按下開始';
+          renderTransTitleList();
+        });
+        $('tt-close-btn')?.addEventListener('click', () => {
+          if (!runningTrans) ttModal.classList.add('hidden');
+        });
+        $('tt-select-all-btn')?.addEventListener('click', () => {
+          ttModal.querySelectorAll('.tt-chk').forEach(c => { c.checked = true; });
+        });
+        $('tt-select-missing-btn')?.addEventListener('click', () => {
+          const items = bridge.cloud?.items || [];
+          ttModal.querySelectorAll('.tt-chk').forEach(c => {
+            const it = items.find(x => x.video_id === c.value);
+            c.checked = it ? needsChineseTitle(it.title) : false;
+          });
+        });
+        $('tt-stop-btn')?.addEventListener('click', () => {
+          stopTrans = true;
+          $('tt-status').textContent = '正在停止補翻譯排程...';
+        });
+
+        $('tt-start-btn')?.addEventListener('click', async () => {
+          if (runningTrans) return;
+          const keys = KeyPool.getKeys();
+          if (!keys.length) {
+            alert('請先設定 Gemini API Key！將帶您前往「工作室 ➔ 3. Gemini API」設定。');
+            ttModal.classList.add('hidden');
+            $('open-studio-btn')?.click();
+            document.querySelector('[data-tab="tab-gemini"]')?.click();
+            return;
+          }
+          const checkedIds = Array.from(ttModal.querySelectorAll('.tt-chk:checked')).map(c => c.value);
+          if (!checkedIds.length) return alert('請至少勾選一部 Vbook！');
+
+          runningTrans = true;
+          stopTrans = false;
+          $('tt-start-btn').disabled = true;
+          const model = $('st-gemini-model').value;
+          const curOpenData = bridge.getData();
+
+          try {
+            for (let i = 0; i < checkedIds.length; i++) {
+              if (stopTrans) break;
+              const vid = checkedIds[i];
+              const rowEl = ttModal.querySelector(`[data-tt-row="${CSS.escape(vid)}"] .tt-row-desc`);
+              $('tt-progress').style.width = `${Math.round(((i + 0.3) / checkedIds.length) * 100)}%`;
+              $('tt-status').textContent = `正在補翻譯標題 (${i + 1}/${checkedIds.length})...`;
+              if (rowEl) rowEl.innerHTML = '<span style="color:var(--insight-color);">讀取語境並翻譯中...</span>';
+
+              try {
+                const loaded = await bridge.cloud.callGas({ action: 'load', videoId: vid });
+                const docData = loaded.data;
+                if (!docData || !docData.meta) throw new Error('無法讀取讀本內容');
+
+                const origTitle = String(docData.meta.titleEn || docData.meta.title || '').trim();
+                const sampleSents = [];
+                for (const ch of (docData.chapters || [])) {
+                  for (const p of (ch.paragraphs || [])) {
+                    for (const s of (p.sentences || [])) {
+                      sampleSents.push({ en: s.en, zh: s.zh });
+                      if (sampleSents.length >= 6) break;
+                    }
+                    if (sampleSents.length >= 6) break;
+                  }
+                  if (sampleSents.length >= 6) break;
+                }
+
+                const prompt = `請將以下講座/影片原標題，結合開頭內容語境，翻譯為自然精準、簡潔有力的「台灣繁體中文標題」（若原標題已是簡體中文請徹底改為台灣繁體中文；不可只回傳英文，也不要加多餘書名號或無關前綴）。
+- 原標題：${origTitle}
+- 開頭講稿語境：${JSON.stringify(sampleSents)}
+嚴格只回傳 JSON：{ "titleZh": "..." }`;
+
+                const { data: res } = await callGeminiRotated(model, [{ text: prompt }], true, 35000);
+                const newTitle = String(res?.titleZh || '').trim();
+                if (!newTitle) throw new Error('AI 未回傳標題');
+
+                if (!docData.meta.titleEn && origTitle && !/[\u4e00-\u9fff]/.test(origTitle)) {
+                  docData.meta.titleEn = origTitle;
+                }
+                docData.meta = {
+                  ...docData.meta,
+                  _cloudVideoId: vid,
+                  title: newTitle,
+                  subtitle: ''
+                };
+                await bridge.cloud.saveProjectObjectToCloud(docData);
+
+                if (curOpenData?.meta?._cloudVideoId === vid) {
+                  curOpenData.meta = { ...docData.meta };
+                  bridge.setData(curOpenData);
+                  refreshStudioViews();
+                }
+                const listItem = bridge.cloud.items.find(x => x.video_id === vid);
+                if (listItem) listItem.title = newTitle;
+                if (rowEl) {
+                  rowEl.innerHTML = `<span style="color:var(--accent);">完成：${bridge.escapeHtml(newTitle)}</span>`;
+                }
+              } catch (itemErr) {
+                if (rowEl) rowEl.innerHTML = `<span style="color:var(--accent-red);">失敗：${bridge.escapeHtml(itemErr.message)}</span>`;
+              }
+              $('tt-progress').style.width = `${Math.round(((i + 1) / checkedIds.length) * 100)}%`;
+            }
+
+            await bridge.cloud.fetchIndex().catch(() => {});
+            $('tt-status').textContent = stopTrans ? '已中止補翻譯標題' : `標題補翻譯完成（共處理 ${checkedIds.length} 筆）`;
+          } finally {
+            runningTrans = false;
+            $('tt-start-btn').disabled = false;
+          }
+        });
+      }
+
       initStudio();
       initParallelYtAndQualityAndCandidates();
       initCloudSyncStudio();
@@ -10192,6 +10583,7 @@ ${JSON.stringify(entries)}`;
       initSimpleGenModal();
       initRescanTagsStudio();
       initUnifySpeakersStudio();
+      initBatchToolsAndTransTitlesStudio();
     })();
   </script>
 </body>
