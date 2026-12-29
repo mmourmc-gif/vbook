@@ -5346,7 +5346,7 @@
           const videoId = this.resolveVideoId(projData);
           const ytId = extractYouTubeId(projData.meta.videoUrl || '');
           const thumbUrl = ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '';
-          const sentTotal = (projData.chapters || []).reduce((acc, ch) => acc + (ch.paragraphs || []).reduce((a, p) => a + (p.sentences || []).length, 0), 0), 0);
+          const sentTotal = (projData.chapters || []).reduce((acc, ch) => acc + (ch.paragraphs || []).reduce((a, p) => a + (p.sentences || []).length, 0), 0);
           if (!projData.meta.createdAt) projData.meta.createdAt = Date.now();
           const durSec = getDataDurationSec(projData);
           if (durSec > 0) projData.meta.durationSec = durSec;
