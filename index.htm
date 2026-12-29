@@ -374,8 +374,32 @@
       border-left: 3.5px solid var(--accent);
       background: color-mix(in srgb, var(--accent-soft) 58%, var(--bg-callout));
     }
-    .lib-recent-box .lib-section-label {
+    .lib-recent-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+    .lib-recent-sub {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
       color: var(--accent);
+    }
+    .lib-recent-title {
+      font-size: 17px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      background: var(--bg);
+      border: 1.5px solid var(--accent);
+      padding: 3px 12px;
+      border-radius: 3px;
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
     }
     .lib-recent-box .tofu-card {
       background: var(--bg);
@@ -2587,7 +2611,10 @@
     </div>
     <div id="lib-recent-section">
       <div class="lib-recent-box">
-        <div class="lib-section-label mono">RECENT · 新增與最近閱覽</div>
+        <div class="lib-recent-head">
+          <span class="mono lib-recent-sub">QUICK ACCESS · ＋ 與最近閱覽</span>
+          <span class="lib-recent-title">最近閱覽</span>
+        </div>
         <div class="lib-top-row" id="lib-top-row"></div>
       </div>
       <div class="lib-section-label mono">ALL VBOOKS · 依生成順序（新 → 舊）</div>
@@ -3297,6 +3324,10 @@
           <strong style="font-size:13.5px; color:var(--text);">4. 統一講者名稱（全書庫去重合併）</strong>
           <span style="font-size:11.5px; color:var(--text-muted); white-space:normal;">整體比對全書庫講者清單，將同一人的不同寫法統一標準化。</span>
         </button>
+        <button type="button" class="ctrl-btn" id="bt-open-duration-btn" style="height:auto; padding:12px 14px; justify-content:flex-start; text-align:left; flex-direction:column; align-items:flex-start; gap:3px;">
+          <strong style="font-size:13.5px; color:var(--text);">5. 補標影片時長（寫回雲端首頁顯示）</strong>
+          <span style="font-size:11.5px; color:var(--text-muted); white-space:normal;">自動讀取每部 Vbook 之 YouTube 或講稿總時長，寫回 Google 雲端並在首頁右下角顯示。</span>
+        </button>
       </div>
     </div>
   </div>
@@ -3342,6 +3373,28 @@
       <div class="progress-bar-wrap" style="margin:6px 0;"><div class="progress-bar-fill" id="re-progress"></div></div>
       <div class="mono" id="re-status" style="font-size:11.5px; color:var(--accent); margin-bottom:8px;">待命中</div>
       <div id="re-list" style="flex:1; overflow-y:auto; border:1px solid var(--border); border-radius:2px; padding:8px; background:var(--bg-elevated); display:flex; flex-direction:column; gap:6px; min-height:180px;"></div>
+    </div>
+  </div>
+
+  <!-- 道 5: Batch Fix / Restore Video Durations (Studio Only) -->
+  <div class="modal-backdrop hidden" id="fix-durations-modal" data-studio-only="true">
+    <div class="simple-gen-dialog" style="max-width:680px; max-height:88vh; display:flex; flex-direction:column;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:16px;">補標影片時長（寫回雲端首頁顯示）</strong>
+        <button type="button" class="note-close-btn" id="fd-close-btn">關閉</button>
+      </div>
+      <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px; line-height:1.6;">
+        讀取雲端書庫中尚未標記時長的 Vbook，優先抓取 YouTube 準確片長（若無法讀取則自動改用講稿末句時間戳記），並寫回雲端在首頁右下角標示。
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button type="button" class="ctrl-btn" id="fd-select-missing-btn">僅選缺少時長</button>
+        <button type="button" class="ctrl-btn" id="fd-select-all-btn">全選重標</button>
+        <button type="button" class="ctrl-btn primary" id="fd-start-btn" style="margin-left:auto;">開始補標時長</button>
+        <button type="button" class="ctrl-btn" id="fd-stop-btn" style="color:var(--accent-red);">停止</button>
+      </div>
+      <div class="progress-bar-wrap" style="margin:6px 0;"><div class="progress-bar-fill" id="fd-progress"></div></div>
+      <div class="mono" id="fd-status" style="font-size:11.5px; color:var(--accent); margin-bottom:8px;">待命中</div>
+      <div id="fd-list" style="flex:1; overflow-y:auto; border:1px solid var(--border); border-radius:2px; padding:8px; background:var(--bg-elevated); display:flex; flex-direction:column; gap:6px; min-height:180px;"></div>
     </div>
   </div>
 
@@ -5223,16 +5276,16 @@
         const rawStats = String(item?.stats_text || '').trim();
         let durationText = '';
         let statsClean = rawStats;
-        const statsSplit = rawStats.indexOf('｜');
-        if (statsSplit !== -1) {
-          const left = rawStats.slice(0, statsSplit).trim();
-          const right = rawStats.slice(statsSplit + 1).trim();
-          if (/^\d+:\d{2}(?::\d{2})?$/.test(left)) {
-            durationText = left;
-            statsClean = right;
-          }
+        const durStatM = rawStats.match(/^(\d+:\d{2}(?::\d{2})?)\s*[｜|·]\s*(.+)$/);
+        if (durStatM) {
+          durationText = durStatM[1].trim();
+          statsClean = durStatM[2].trim();
         }
         const metaCache = getVbookMetaCache(item?.video_id);
+        const directDur = Number(item?.duration_sec || item?.durationSec || 0);
+        if (!durationText && directDur > 0) {
+          durationText = formatTime(directDur);
+        }
         if (!durationText && metaCache?.durationSec > 0) {
           durationText = formatTime(metaCache.durationSec);
         }
@@ -5355,7 +5408,7 @@
           if (statusEl) statusEl.textContent = `共 ${this.items.length} 部影片（依最近瀏覽時間排序）`;
           return this.items;
         },
-        async saveProjectObjectToCloud(projData) {
+        async saveProjectObjectToCloud(projData, opts = {}) {
           const { url } = this.getConfig();
           if (!url) throw new Error('尚未設定 Google Apps Script 網址');
           if (!projData || !Array.isArray(projData.chapters) || !projData.chapters.length) {
@@ -5370,11 +5423,11 @@
           if (!projData.meta.createdAt) projData.meta.createdAt = Date.now();
           const durSec = getDataDurationSec(projData);
           if (durSec > 0) projData.meta.durationSec = durSec;
-          const nowTs = Date.now();
+          const nowTs = opts.preserveViewedAt ? Number(opts.preserveViewedAt) : Date.now();
           setVbookMetaCache(videoId, {
             createdAt: projData.meta.createdAt,
             durationSec: durSec,
-            lastViewedAt: nowTs
+            ...(opts.preserveViewedAt ? {} : { lastViewedAt: nowTs })
           });
           const cleanCopy = JSON.parse(JSON.stringify(projData));
           delete cleanCopy.slideCandidates;
@@ -5843,6 +5896,7 @@
         packTitleSummary,
         packSpeakerSummary,
         unpackLibraryMeta,
+        getDataDurationSec,
         playAtTime,
         extractYouTubeId,
         formatTime,
@@ -8295,9 +8349,11 @@ ${JSON.stringify(pass1)}`;
             if (!d.meta.speaker || d.meta.speaker === '解析中...') d.meta.speaker = d.meta.channel || 'Vbook';
             d.meta.subtitle = '';
             if (!d.meta.createdAt) d.meta.createdAt = Date.now();
-            if (!d.meta.durationSec) {
-              const maxEnd = (d.chapters || []).reduce((m, ch) => Math.max(m, ...(ch.paragraphs || []).flatMap(p => (p.sentences || []).map(s => Number(s.end) || Number(s.start) || 0))), 0);
-              if (maxEnd > 0) d.meta.durationSec = Math.round(maxEnd);
+            if (window.__PENDING_YT_DUR_SEC__ > 0) {
+              d.meta.durationSec = window.__PENDING_YT_DUR_SEC__;
+            } else if (!d.meta.durationSec) {
+              const autoDur = bridge.getDataDurationSec(d);
+              if (autoDur > 0) d.meta.durationSec = autoDur;
             }
             delete d.meta.isDefaultGuide;
             delete d.meta._autoTitlePending;
@@ -8775,6 +8831,10 @@ ${JSON.stringify(pass1)}`;
           }
           return null;
         }
+        window.__YT_DURATION_PROBE__ = {
+          viaIframe: detectYouTubeDurationViaIframe,
+          full: detectYouTubeDurationSilent
+        };
 
         async function detectYouTubeDuration() {
           const url = ($('st-video-url').value || bridge.getData().meta?.videoUrl || '').trim();
@@ -9385,10 +9445,12 @@ ${JSON.stringify(sentPayload)}`;
             } else {
               const dur = await detectYouTubeDurationSilent(ytId, 6000);
               if (dur && dur > 0) {
+                window.__PENDING_YT_DUR_SEC__ = Math.round(dur);
                 const mins = Math.ceil(dur / 60);
                 $('st-yt-duration-min').value = mins;
                 appendYtLog(`[1/5] 機械自動偵測片長：約 ${bridge.formatTime(dur)}（${mins} 分鐘）`);
               } else {
+                window.__PENDING_YT_DUR_SEC__ = 0;
                 $('st-yt-duration-min').value = 120;
                 appendYtLog('[1/5] 採動態邊界自動偵測（執行至實際片尾後自動收尾）');
               }
@@ -11295,6 +11357,140 @@ ${JSON.stringify(entries)}`;
           } finally {
             runningRestore = false;
             $('re-start-btn').disabled = false;
+          }
+        });
+
+        /* ---------- 道 5: Batch Fix / Restore Video Durations ---------- */
+        const fdModal = $('fix-durations-modal');
+        if (!fdModal) return;
+        let stopDur = false;
+        let runningDur = false;
+
+        function renderFixDurationsList() {
+          const listEl = $('fd-list');
+          if (!listEl) return;
+          const items = bridge.cloud?.items || [];
+          if (!items.length) {
+            listEl.innerHTML = '<div style="font-size:12.5px; color:var(--text-muted); padding:10px;">目前雲端書庫沒有影片。</div>';
+            return;
+          }
+          listEl.innerHTML = items.map(it => {
+            const u = bridge.unpackLibraryMeta(it);
+            const missing = !u.durationText;
+            const badge = missing
+              ? '<span style="color:var(--accent-red);">缺少片長標記</span>'
+              : `<span style="color:var(--accent);">已標記片長：${bridge.escapeHtml(u.durationText)}</span>`;
+            return `
+              <label data-fd-row="${bridge.escapeHtml(it.video_id)}" style="display:flex; align-items:flex-start; gap:8px; padding:6px 8px; border:1px solid var(--border); background:var(--bg); border-radius:2px; cursor:pointer; font-size:12px;">
+                <input type="checkbox" class="fd-chk" value="${bridge.escapeHtml(it.video_id)}" ${missing ? 'checked' : ''} style="margin-top:3px;" />
+                <span style="flex:1; min-width:0;">
+                  <strong style="display:block; margin-bottom:2px;">${bridge.escapeHtml(u.titleEn || u.titleZh || it.title || it.video_id)}</strong>
+                  <span class="fd-row-desc" style="color:var(--text-muted);">${badge}</span>
+                </span>
+              </label>
+            `;
+          }).join('');
+        }
+
+        $('bt-open-duration-btn')?.addEventListener('click', async () => {
+          hubModal?.classList.add('hidden');
+          fdModal.classList.remove('hidden');
+          if (!bridge.cloud?.items?.length && bridge.cloud?.getConfig().url) {
+            $('fd-status').textContent = '正在載入雲端書庫清單...';
+            await bridge.cloud.fetchIndex().catch(() => {});
+          }
+          $('fd-status').textContent = '請勾選要補標片長的 Vbook 後按下開始';
+          renderFixDurationsList();
+        });
+        $('fd-close-btn')?.addEventListener('click', () => {
+          if (!runningDur) fdModal.classList.add('hidden');
+        });
+        $('fd-select-all-btn')?.addEventListener('click', () => {
+          fdModal.querySelectorAll('.fd-chk').forEach(c => { c.checked = true; });
+        });
+        $('fd-select-missing-btn')?.addEventListener('click', () => {
+          const items = bridge.cloud?.items || [];
+          fdModal.querySelectorAll('.fd-chk').forEach(c => {
+            const it = items.find(x => x.video_id === c.value);
+            c.checked = it ? !bridge.unpackLibraryMeta(it).durationText : false;
+          });
+        });
+        $('fd-stop-btn')?.addEventListener('click', () => {
+          stopDur = true;
+          $('fd-status').textContent = '正在停止補標時長排程...';
+        });
+
+        $('fd-start-btn')?.addEventListener('click', async () => {
+          if (runningDur) return;
+          const checkedIds = Array.from(fdModal.querySelectorAll('.fd-chk:checked')).map(c => c.value);
+          if (!checkedIds.length) return alert('請至少勾選一部 Vbook！');
+
+          runningDur = true;
+          stopDur = false;
+          $('fd-start-btn').disabled = true;
+          const curOpenData = bridge.getData();
+
+          try {
+            for (let i = 0; i < checkedIds.length; i++) {
+              if (stopDur) break;
+              const vid = checkedIds[i];
+              const rowEl = fdModal.querySelector(`[data-fd-row="${CSS.escape(vid)}"] .fd-row-desc`);
+              const listItem = bridge.cloud.items.find(x => x.video_id === vid);
+              $('fd-progress').style.width = `${Math.round(((i + 0.3) / checkedIds.length) * 100)}%`;
+              $('fd-status').textContent = `正在補標時長 (${i + 1}/${checkedIds.length})...`;
+              if (rowEl) rowEl.innerHTML = '<span style="color:var(--insight-color);">正在偵測影片時長...</span>';
+
+              try {
+                const loaded = await bridge.cloud.callGas({ action: 'load', videoId: vid });
+                const docData = loaded.data;
+                if (!docData || !docData.meta) throw new Error('無法讀取讀本內容');
+
+                let detectedSec = 0;
+                const ytId = bridge.extractYouTubeId(docData.meta.videoUrl || '');
+                if (ytId && window.__YT_DURATION_PROBE__?.viaIframe && window.location.protocol.startsWith('http')) {
+                  const yDur = await window.__YT_DURATION_PROBE__.viaIframe(ytId, 4500);
+                  if (yDur && yDur > 0) detectedSec = Math.round(yDur);
+                }
+                if (!detectedSec) {
+                  detectedSec = bridge.getDataDurationSec(docData);
+                }
+                if (!detectedSec) throw new Error('無法判斷片長');
+
+                docData.meta = {
+                  ...docData.meta,
+                  _cloudVideoId: vid,
+                  durationSec: detectedSec
+                };
+                await bridge.cloud.saveProjectObjectToCloud(docData, {
+                  preserveViewedAt: listItem?.last_viewed_at || docData.meta.createdAt || Date.now()
+                });
+
+                if (curOpenData?.meta?._cloudVideoId === vid) {
+                  curOpenData.meta = { ...docData.meta };
+                  bridge.setData(curOpenData);
+                  refreshStudioViews();
+                }
+                const durStr = bridge.formatTime(detectedSec);
+                if (listItem) {
+                  listItem.duration_sec = detectedSec;
+                  const oldU = bridge.unpackLibraryMeta(listItem);
+                  const sentTotal = (docData.chapters || []).reduce((acc, ch) => acc + (ch.paragraphs || []).reduce((a, p) => a + (p.sentences || []).length, 0), 0);
+                  listItem.stats_text = `${durStr}｜${oldU.statsClean || `${sentTotal} 句 · ${(docData.images || []).length} 圖`}`;
+                }
+                if (rowEl) {
+                  rowEl.innerHTML = `<span style="color:var(--accent);">完成：${bridge.escapeHtml(durStr)}</span>`;
+                }
+              } catch (itemErr) {
+                if (rowEl) rowEl.innerHTML = `<span style="color:var(--accent-red);">失敗：${bridge.escapeHtml(itemErr.message)}</span>`;
+              }
+              $('fd-progress').style.width = `${Math.round(((i + 1) / checkedIds.length) * 100)}%`;
+            }
+
+            await bridge.cloud.fetchIndex().catch(() => {});
+            $('fd-status').textContent = stopDur ? '已中止補標時長' : `時長補標完成並已寫回雲端（共處理 ${checkedIds.length} 筆）`;
+          } finally {
+            runningDur = false;
+            $('fd-start-btn').disabled = false;
           }
         });
       }
